@@ -728,3 +728,13 @@ Why this way: Spec §6 as written, with #21.1's lexicographic objective implemen
 Alternative passed over: The simpler "free space or eject the smallest block" re-solve (Krupa chose full spec at the A5 checkpoint).
 Small additions recorded: `SolveResult.movement` ({ moved, movedByFullSolve }) for the §6 metric; reason code KEPT_IN_PLACE.
 Links: shared/seating/src/resolve.ts, src/index.ts, src/types.ts, test/resolve.test.ts; DECISION #34
+
+## BUILD NOTE (no new decision) — Explanations + A7; Phase A complete (branch feat/seating-explain)
+Timestamp: 2026-12-19T15:00:00+05:30
+Block: 2
+Status: RECORDED
+What was built: src/explain.ts wired into solve and re-solve; `contention.summary`; test/explain.test.ts (T17), test/independence.test.ts (A7 + determinism guard); docs/study-briefs/block-2.md. 87/87 tests pass; type-check clean.
+Why this way: Explanations are deterministic templates (#21.7), each line a checkable claim; architecture rules enforced as tests.
+Alternative passed over: Snapshot-testing the explanation text. Rejected, because a snapshot proves the text didn't change, not that it's true.
+Honest note: A planted S2-wording bug initially survived T17 because OFFICIAL-400 has no neighbouring incompatible pair; a 2-table case was added and now catches it.
+Links: shared/seating/src/explain.ts, src/types.ts, src/solver.ts, src/resolve.ts, test/explain.test.ts, test/independence.test.ts

@@ -159,7 +159,7 @@ export interface SolveResult {
   /** Households split per H4 / P6 and other notices for the family. */
   warnings: Warning[];
   /** Who wanted WARM and didn't get it. */
-  contention: { warmUnits: number; warmthDemand: number; overflow: GuestRef[] };
+  contention: { warmUnits: number; warmthDemand: number; overflow: GuestRef[]; summary?: string };
   /** Re-solve only: guests whose table changed, with reason. */
   diff?: Move[];
   /** Re-solve only (§6 metric): guests moved, vs guests a full solve from scratch would have moved (null if that solve is infeasible). */
