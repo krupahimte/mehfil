@@ -5,8 +5,14 @@ import { docClient } from './db.js';
 import { HttpError } from './http.js';
 import { tableNames } from './tables.js';
 
-/** Returns the caller's role. Throws 403 when (sub, weddingId) has no membership: the same answer for "not yours" and "doesn't exist". */
-export async function requireMembership(userSub: string, weddingId: string): Promise<string> {
+export interface Membership {
+  role: string;
+  /** Display name, stored on the membership item (#50); seeded and created weddings set it. */
+  weddingName: string | null;
+}
+
+/** Returns the caller's membership. Throws 403 when (sub, weddingId) has no membership: the same answer for "not yours" and "doesn't exist". */
+export async function requireMembership(userSub: string, weddingId: string): Promise<Membership> {
   const r = await docClient().send(
     new GetCommand({ TableName: tableNames().memberships, Key: { userSub, weddingId }, ConsistentRead: true }),
   );
@@ -14,5 +20,5 @@ export async function requireMembership(userSub: string, weddingId: string): Pro
     console.warn(JSON.stringify({ level: 'warn', event: 'membership_denied', userSub, weddingId }));
     throw new HttpError(403, 'FORBIDDEN', 'You are not a member of this wedding');
   }
-  return String(r.Item.role ?? 'MEMBER');
+  return { role: String(r.Item.role ?? 'MEMBER'), weddingName: typeof r.Item.weddingName === 'string' ? r.Item.weddingName : null };
 }

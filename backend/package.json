@@ -10,6 +10,7 @@
     "db:init": "tsx src/scripts/createTables.ts",
     "seed": "tsx src/scripts/seed.ts",
     "invoke": "tsx src/harness.ts",
+    "dev": "tsx src/devServer.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },

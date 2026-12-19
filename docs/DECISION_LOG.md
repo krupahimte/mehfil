@@ -858,3 +858,176 @@ Honest note (bug found by a test): the first approve implementation checked stal
 Not covered by a test: the 500 path where the solver's own plan fails the validator (would require planting a solver bug; not faked).
 Small additions recorded: plan items carry `source` (SOLVE / RSVP_LATE / APPROVE), `createdAt`, and `movement`; explanations are returned in responses but not stored (size). Roles are stored on memberships but not enforced (any member may approve); revisit if needed.
 Links: backend/src/**, backend/test/**, backend/package.json
+
+## DECISION #41 — Landing page: Candlelight look (Hallmark "Spore"), Atropos as the one moving moment, static /landing
+Timestamp: 2026-12-19T19:10:00+05:30
+Block: Phase D (landing page), pulled forward at Krupa's request
+Status: APPROVED
+Question: How should the one-page demo site for judges look, what moves, and where does it live?
+  Look: A) Night map (dark violet, Instrument Serif, plan-led)  B) Candlelight (coffee-black, Young Serif over Instrument Sans, one oyster pink, photo-led)  C) Golden hour (cream to sunset, Yeseva One, gold hairlines)
+  Motion: A) Atropos (layered 3D tilt of the hero: photo, seating plan, label at different depths)  B) ShaderGradient (ambient colour field)  C) React Bits background
+  Location: A) /landing as plain static HTML + CSS + JS, no build step  B) inside the Phase C app
+Recommendation: Look A, Motion A, Location A
+Chosen: Look B, Motion A, Location A
+Rationale (Krupa): Candlelight feels like a winter wedding evening; Atropos gives the depth of the inspiration sites on the real product instead of on decoration; a static folder deploys to Amplify as-is.
+Tradeoff accepted: The photo library has no Indian wedding photographs, so the photos are clearly swappable stand-ins (CC-licensed, credited) until Krupa supplies her own. Lenis smooth scroll + Atropos are loaded from a CDN (no bundler).
+Honesty rules for the page: every number comes from running the real solver on the OFFICIAL-400 and LATE-RSVP fixtures (400 seated, 0 hard violations, 80 warm seats vs 96 needing warmth, late RSVP moves 6 vs 232 for a fresh solve) and is labelled as the demo wedding; no logos, reviews or deployment claims until deployed (#18).
+Reversibility: Fully reversible (self-contained folder)
+Links: landing/
+
+## DECISION #42 — Landing split into four pages (amends #41's "one page")
+Timestamp: 2026-12-19T20:05:00+05:30
+Block: Phase D (landing page)
+Status: APPROVED
+Question: After seeing the hero, Krupa asked for the site to be split into pages. How?
+  A) 4 pages: Home · How it seats · Late RSVPs · Try the demo
+  B) 3 pages: Home · How it works · Try the demo
+  C) 5 pages: A plus a separate "How it's checked"
+Recommendation: A
+Chosen: A
+Rationale (Krupa): each hero rule gets room to be shown, and judges can jump straight to the demo.
+Tradeoff accepted: nav and footer are repeated in four static HTML files (no build step); the 3D tilt stays on Home only, so the site still has exactly one moving moment. "Try the demo" carries two marked blanks (demo address, demo login) until Phase D deploys; no deployment claims before then (#18).
+Reversibility: Fully reversible
+Links: landing/index.html, landing/seating.html, landing/late.html, landing/demo.html
+
+## DECISION #43 — Landing redesign: daylight sky-and-water theme, a CSS 3D wedding gate entrance, the real solver running in the page
+Timestamp: 2026-12-19T21:10:00+05:30
+Block: Phase D (landing page)
+Status: APPROVED
+Question: Krupa wants the site to open like messy-but-us.life (a palace gate that opens into the site), in that theme, and visitors able to use every feature. How?
+  Gate: A) CSS 3D gate (own carved arch, two leaves swing open on scroll, camera passes through)  B) three.js scene (~600 KB)
+  Theme: A) winter dusk sky and water  B) daylight sky over still water, cream and gold, Cormorant-style serif (like the reference)  C) keep Candlelight
+  Features: A) bundle shared/seating into the page so visitors seat the 400, read why, add the late family, approve or reject  B) link to the real app once deployed
+Recommendation: Gate A, Theme A, Features A
+Chosen: Gate A, Theme B, Features A
+Rationale (Krupa): the gate entrance and daylight palette are the feel she wants; judges can try every feature without a server.
+Tradeoff accepted: supersedes #41's Candlelight look and Atropos tilt. The gate and its ornament are drawn by us, not copied from the reference (its palace, peacocks and Ganesh art are its own). The solver bundle is built one-off with `npx esbuild` (nothing added to package.json); the page says plainly it runs in the visitor's browser on made-up guests, and is not the deployed app (#18).
+Reversibility: Fully reversible (self-contained folder; the solver source is untouched)
+Links: landing/
+
+## DECISION #44 — Landing: night courtyard, a Pheras stage with drawn people and peacocks, a 3D hall with real chairs (amends #43)
+Timestamp: 2026-12-19T22:05:00+05:30
+Block: Phase D (landing page)
+Status: APPROVED
+Question: Krupa does not want the sky-and-clouds look; she wants wedding scenes with people and peacocks, and seating shown as actual seats in 3D, scrolled like messy-but-us.life. How?
+  Backdrop: A) night courtyard (indigo, diyas, marigold, rani pink, gold)  B) sandstone haveli at dusk  C) wedding-card ivory
+  Event stages (multi): Haldi (families together) / Mehendi (elders warm) / Sangeet (feuds apart) / Pheras (everyone seated, then the hall and the late family)
+  People: A) stylized SVG figures drawn by Claude (bride, groom, peacocks, mandap)  B) objects only
+  3D seating: A) fly over a tilted hall of round tables with their real chairs, scroll-driven  B) tilt on hover only
+Recommendation: A, all four events, A, A
+Chosen: A; Pheras only; A; A
+Rationale (Krupa): the shaadi feel with people and peacocks; seats a judge can see, not dots in a grid.
+Tradeoff accepted: the figures are hand-drawn SVG, stylized and faceless, not illustrator quality; they are our own drawings (none of the reference site's art), replaceable by Krupa's illustrations or photos. Supersedes #43's daylight sky photo (removed). The home page now loads the solver bundle too, so the 3D hall shows the real plan (chairs coloured by who sits there) and the real late-RSVP moves. Hallmark's "no drawn illustrations" default is overridden by Krupa's request.
+Reversibility: Fully reversible
+Links: landing/
+
+## DECISION #45 — The UI reads a wedding through a 4th endpoint, POST /seating/state (scope change to #18)
+Timestamp: 2026-12-19T21:45:00+05:30
+Block: 4 (Phase C)
+Status: APPROVED
+Question: How does the Seating screen load tables, all guests (including pending and declined), the current APPROVED plan and any newer DRAFT? None of the three #18 endpoints returns all of that.
+  A) POST /seating/state { weddingId } → { tables, guests, approved, draft (newest DRAFT newer than approved), versions: [{planVersion, status, source, createdAt}] }, through the same membership wrapper and ordered snapshot read — pros: one call loads the screen; wrapper unchanged; versions ready for History; cons: POST for a read; cost: ~25 min
+  B) GET /seating/state?weddingId=… — pros: REST-correct; cons: wrapper must parse query strings; cost: ~35 min
+  C) No endpoint; UI reads fixture JSON — cons: screen disagrees with the database after a late RSVP; a fake data path
+Recommendation: A
+Chosen: A
+Rationale (Krupa): reuses the tested wrapper; one honest source of truth for the screen.
+Tradeoff accepted: #18's "three endpoints" becomes four; POST is used for a read so every seating route shares one body-based wrapper.
+Reversibility: Reversible
+Links: backend/src/handlers/state.ts
+
+## DECISION #46 — Local UI reaches the real handlers through backend/src/devServer.ts (node:http, no dependency)
+Timestamp: 2026-12-19T21:45:00+05:30
+Block: 4 (Phase C)
+Status: APPROVED
+Question: How does the browser reach the handlers locally, with no SAM CLI and no AWS yet?
+  A) devServer.ts on :3001 turns POST /seating/* into apiEvent() calls on the real handlers; the Vite proxy forwards /seating; the UI uses relative paths, with an API base URL env var for Phase D — cost: ~30 min
+  B) serverless-offline — cons: new framework config, doesn't match CDK; cost: ~60 min
+  C) Deploy to AWS first — cons: blocked on AWS details
+Recommendation: A
+Chosen: A
+Rationale (Krupa): no dependency; the browser code is identical to production.
+Tradeoff accepted: a local-only server to keep honest; it never runs in AWS.
+Reversibility: Reversible
+Links: backend/src/devServer.ts, app/vite.config.ts
+
+## DECISION #47 — No identity code in the UI before Cognito: devServer injects sub = local-demo-user
+Timestamp: 2026-12-19T21:45:00+05:30
+Block: 4 (Phase C)
+Status: APPROVED
+Question: Where does the JWT `sub` come from in the browser before Phase D's Cognito?
+  A) x-dev-user header + a UI user switcher — cons: close to the multi-family UI #18 excludes
+  B) devServer always injects sub = local-demo-user; it refuses to start unless DYNAMODB_ENDPOINT is localhost
+  C) Cognito now — cons: blocked on AWS; pulls Phase D forward
+Recommendation: B
+Chosen: B
+Rationale (Krupa): stays inside #18; nothing dev-only in the UI to strip later.
+Tradeoff accepted: the browser cannot show a 403 locally; the backend tests prove it (#21.10).
+Reversibility: Reversible
+Links: backend/src/devServer.ts
+
+## DECISION #48 — /app as its own Vite + React + TS package; the browser imports only the validator from shared/seating
+Timestamp: 2026-12-19T21:45:00+05:30
+Block: 4 (Phase C)
+Status: APPROVED
+Question: App package layout, and how the browser gets the validator for drag checks (#21.2).
+  A) /app package: Vite + React + TS, Tailwind v4, shadcn, React Router, plain fetch in api.ts. app/src/lib/seating.ts re-exports ONLY validate + types + config from ../shared/seating/src (Vite server.fs.allow); never fixtures (node:fs). A test asserts no solver/resolve code reaches the browser bundle — cost: ~45 min
+  B) A + TanStack Query — cost: ~55 min
+  C) A, validator copied at build time — cons: two copies drift
+Recommendation: A
+Chosen: A
+Rationale (Krupa): the drag check is the server's own validator, not a copy; short dependency list.
+Tradeoff accepted: a fourth node_modules. Krupa's direction (same message): landing/ is her UI reference, not code — /app matches its look (night palette from landing/tokens.css, Cormorant Garamond + Instrument Sans, gold accents, the hall's round tables with chairs) so landing → app feels like one product. landing/ is not deleted, its vendor/ files are not bundled into /app, and /app is not built on demo.html. landing/tokens.css values are ported into the Tailwind v4 @theme; shadcn primitives are restyled to those tokens. Supersedes HANDOVER §7's marigold/maroon/sandstone palette and Fraunces/Inter for /app.
+Reversibility: Reversible (cheap now)
+Links: app/
+
+## DECISION #49 — Venue map as positioned HTML tables; drag via @dnd-kit/core
+Timestamp: 2026-12-19T21:45:00+05:30
+Block: 4 (Phase C)
+Status: APPROVED
+Question: How are 42 tables drawn and how does dragging a guest work (validator on drop, snap-back on a hard break)?
+  A) Absolutely positioned HTML tables from (x, y) + @dnd-kit/core — pros: keyboard and touch drag built in; cost: ~2.5 h
+  B) SVG + hand-written pointer drag — cost: ~3.5 h
+  C) Native HTML5 drag-and-drop — cons: no touch, poor keyboard support
+Recommendation: A
+Chosen: A
+Rationale (Krupa): accessible, reliable drag is worth one small dependency.
+Tradeoff accepted: one dependency (@dnd-kit/core).
+Reversibility: Reversible until the map is built
+Links: app/src/
+
+## DECISION #50 — Guest input: households added through the late-RSVP form; "Start a new wedding" creates an empty wedding; CSV import is Phase 2
+Timestamp: 2026-12-19T21:45:00+05:30
+Block: 4 (Phase C)
+Status: APPROVED
+Question: Nothing lets a family enter their own guests, families, feuds or venue; all data comes from the seed script. How does a real user give their input?
+  A) Spreadsheet (CSV) import + venue form, POST /seating/import with row-level errors — cost: ~2.5 h
+  B) In-app guest editor — cost: ~2 h
+  C) Keep only the seeded demo; import as future work — cost: 0
+Recommendation: A
+Chosen: between B and C (Krupa's own):
+  - The seeded Patil wedding (W-DEMO, OFFICIAL-400) stays the default demo state (HANDOVER §6/§12).
+  - A "Start a new wedding" entry point on landing/ opens an empty wedding in /app.
+  - The late-RSVP form accepts several households in one submission, so a family builds a guest list one household at a time (rsvp-late already takes up to 50 guests per call).
+  - Full CSV import goes to the README as Phase 2, with its schema documented.
+Sub-decisions (asked 21:41, all recommended options chosen):
+  1) Creation: a 5th endpoint, POST /seating/wedding. It creates a new weddingId, makes the caller OWNER, copies the 42-table demo hall, and writes an empty APPROVED v000001 so rsvp-late works with no handler change (Alternatives: a venue form, +1.5 h; rsvp-late full-solving when nothing is approved, which changes Phase B's tested 409.)
+  2) IDs: the browser generates guestId / householdId (short random), so "keep apart from" can point at guests added in the same submission; the server checks only format and duplicates, as now. (Alternative: server-assigned, +40 min.)
+  3) Routing: /w/:weddingId; / redirects to the Patil wedding. (Alternative: ?wedding=.)
+Rationale (Krupa): gives real users a path without blowing the Phase C budget.
+Tradeoff accepted: a family types guests in household by household (no bulk import); every new wedding gets the same hall; #18's endpoints become five. Under #47 every local wedding belongs to local-demo-user; in Phase D new weddings belong to whoever is signed in.
+Reversibility: Reversible
+Links: backend/src/handlers/createWedding.ts, landing/, app/, README (Phase D)
+
+## BUILD NOTE (no new decision) — Phase C part 1: state + create-wedding endpoints, devServer, /app scaffold (branch feat/seating-ui)
+Timestamp: 2026-12-19T22:35:00+05:30
+Block: 4 (Phase C)
+Status: RECORDED
+What was built: POST /seating/state (#45) and POST /seating/wedding (#50.1); devServer (#46, #47); /app scaffold in landing/'s design language (#48) showing the hall read-only. Backend 39/39 tests (10 new) against DynamoDB Local; app bundle guard 3/3; typecheck clean in both packages. Browser check: Patil wedding with an approved plan, an empty new wedding, and the 403 page.
+Small choices made inside the decisions:
+  - The wedding's display name lives on the membership item (weddingName), so /seating/state needs no extra table. Seed names W-DEMO "The Patil wedding".
+  - A `stale` flag on the state's draft was written and then removed: a draft newer than the approved plan is always based on it, so the flag could never be true (dead, untestable code).
+  - Error handling split into apiHandler (shared) + seatingHandler (adds the membership check), because createWedding cannot have a membership yet.
+  - The bundle guard can't yet assert the validator IS in the bundle (nothing imports it until drag lands); it will once drag uses validate().
+Open for Phase D: any signed-in user can create unlimited weddings (each one is 44 small items). Add a per-user cap or rate limit with the cost guardrails.
+Links: backend/src/handlers/state.ts, backend/src/handlers/createWedding.ts, backend/src/devServer.ts, app/

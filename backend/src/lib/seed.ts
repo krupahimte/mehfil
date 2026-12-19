@@ -34,6 +34,8 @@ export interface SeedWeddingInput {
   guests: readonly Guest[];
   /** userSub → role */
   members: Readonly<Record<string, string>>;
+  /** Display name stored on each membership item (#50). */
+  weddingName?: string;
 }
 
 export async function seedWedding(input: SeedWeddingInput): Promise<{ deleted: number; tables: number; guests: number; members: number }> {
@@ -43,6 +45,6 @@ export async function seedWedding(input: SeedWeddingInput): Promise<{ deleted: n
   const put = (x: object) => ({ PutRequest: { Item: { weddingId: input.weddingId, ...x } } });
   await batchWrite(names.venueTables, input.tables.map(put));
   await batchWrite(names.guests, input.guests.map(put));
-  await batchWrite(names.memberships, Object.entries(input.members).map(([userSub, role]) => ({ PutRequest: { Item: { userSub, weddingId: input.weddingId, role } } })));
+  await batchWrite(names.memberships, Object.entries(input.members).map(([userSub, role]) => ({ PutRequest: { Item: { userSub, weddingId: input.weddingId, role, ...(input.weddingName ? { weddingName: input.weddingName } : {}) } } })));
   return { deleted, tables: input.tables.length, guests: input.guests.length, members: Object.keys(input.members).length };
 }
