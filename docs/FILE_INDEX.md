@@ -1,0 +1,379 @@
+# File Index — Mehfil
+
+> **Note:** Features F1–F4, F7 planned (Decision #5), plus G1, G3, G4 (Decision #6) and R1–R3 (Decision #7). File entries will be added as files are created in Blocks 2–5.
+
+Every file in this project is listed here with its purpose, prerequisites to understand it, and a key takeaway Krupa should be able to speak to in an interview.
+
+Format:
+```
+## <path>
+Created: block N
+Purpose: <one sentence>
+Reads / imports: <list>
+Written because of: <decision IDs>
+Key concepts to study:
+  - <bullet>
+Interview Q/A this file supports:
+  - Q: <...>
+    A: <...>
+```
+
+---
+
+## docs/BUILD_PLAN.md
+Created: block 0
+Purpose: The authoritative strategy document — idea, impact, features, UI direction, 36-hour hour-by-hour plan.
+Reads / imports: none
+Written because of: DECISION #0
+Key concepts to study:
+  - MoSCoW prioritisation (P0 must / P1 should / P2 nice)
+  - Risk-based cut-lines
+  - Mapping AWS services to resume signals
+Interview Q/A:
+  - Q: How did you scope a 24h hackathon?
+    A: MoSCoW with explicit cut-lines; P0 is the "cannot cut" demo path; everything above P0 is a cost-benefit judgement against remaining hours.
+
+---
+
+## docs/CLAUDE_CODE_PROTOCOL.md
+Created: block 0
+Purpose: Rules by which Claude Code must build — ask before deciding, log every decision, narrate tradeoffs, write study briefs.
+Reads / imports: none
+Written because of: Krupa's explicit requirement that she wants to learn the project as if she wrote it
+Key concepts to study:
+  - Human-in-the-loop AI development
+  - Decision logs as engineering practice (ADRs — Architecture Decision Records)
+Interview Q/A:
+  - Q: How do you work with AI coding assistants?
+    A: I keep an explicit decision log and require the AI to surface tradeoffs for each non-trivial choice. I review every option set, and the AI commits only after approval. This keeps me the architect.
+
+---
+
+## docs/DECISION_LOG.md
+Created: block 0
+Purpose: Append-only log of every architectural, library, or scope decision with rationale and tradeoff.
+Reads / imports: none
+Written because of: Principle B of CLAUDE_CODE_PROTOCOL.md
+Key concepts to study:
+  - Architecture Decision Records (ADRs) — the industry pattern for this
+  - Why reversibility matters in system design
+Interview Q/A:
+  - Q: Walk me through one key decision you made in this project.
+    A: [pull any entry from DECISION_LOG.md and recite]
+
+---
+
+<!-- Claude Code appends new file entries below this line -->
+
+## infra/ (CDK skeleton: bin/infra.ts, lib/infra-stack.ts, cdk.json, package.json, tsconfig.json, jest.config.js, test/)
+Created: block 1
+Purpose: The CDK TypeScript app that will define all AWS infrastructure. For now it is an empty stack that synthesises cleanly.
+Reads / imports: aws-cdk-lib, constructs
+Written because of: DECISION #1 (monorepo, /infra folder)
+Notes: Generated with `cdk init app --language typescript --generate-only`, so no git repo and no auto "Initial commit" (Krupa makes all commits). Stack name `InfraStack` is a placeholder until stack layout is decided.
+Key concepts to study:
+  - CDK hierarchy: App → Stack → Construct; `cdk synth` makes CloudFormation locally, `cdk deploy` creates real resources
+  - cdk.json `app` command: how the CLI runs bin/infra.ts
+  - Environment-agnostic vs environment-specific stacks (`env: { account, region }`)
+Interview Q/A this file supports:
+  - Q: Why CDK over raw CloudFormation or Terraform?
+    A: Same language as the app (TypeScript), real abstractions (loops, shared types, L2 constructs with safe defaults like least-privilege grants), and it still compiles to CloudFormation, so deploys are transactional with automatic rollback.
+
+---
+
+## docs/archive/BUILD_PLAN_section10_rev1.md
+Created: block 1
+Purpose: Archived copy of BUILD_PLAN §10 as revised for Decisions #5–#7 (block-by-block feature allocation with the capacity table), superseded by Decision #8's dependency-ordered schedule.
+Reads / imports: none
+Written because of: DECISION #8 (preserve history when replacing the schedule)
+Key concepts to study:
+  - Capacity planning: hours of work vs hours of clock time
+  - Why "feature count" plans fail under fixed deadlines
+Interview Q/A this file supports:
+  - Q: Tell me about a time you had to cut scope.
+    A: Mid-planning we added 11 features; I added up the hours (32.5h of work vs 15h available), defined a Minimum Viable Demo, moved 7 features to stretch, and set time-boxed checkpoints with pre-agreed cuts. Both the old and new plans are kept in the repo.
+
+---
+
+---
+
+## docs/SEATING_SOLVER_SPEC.md
+Created: block 1
+Purpose: Authoritative spec for Hero 2, the Winter Seating Solver: official problem traceability, data model, hard rules H1–H7, soft rules S1–S6, feasibility pre-checks, deterministic algorithm, late-RSVP re-solve, independent validator, explanations, tests T1–T17, UI contract.
+Reads / imports: none (spec); implemented later in /shared/seating
+Written because of: DECISION #16
+Key concepts to study:
+  - Constraint satisfaction: hard vs soft constraints; why "away from draught" is hard but "warm table" is soft
+  - Bin packing with conflicts (NP-hard), so greedy + local search with honest "locally optimal" claims
+  - Determinism (canonical ordering, no randomness, evaluation caps instead of time caps)
+  - Minimal-disruption re-optimisation (movement penalty in the objective)
+  - Independent validators as test oracles
+Interview Q/A this file supports:
+  - Q: How did you seat 400 guests with conflicting constraints?
+    A: Separated hard rules (capacity, wheelchair access, feuding uncles apart, households together, no grandparent in the draught) from weighted soft preferences (warm tables by priority, minimal movement). Placed the hardest households first with best-fit, repaired dead-ends with short ejection chains, then improved with deterministic move/swap local search. An independent validator checks every plan; 17 tests run against the official problem.
+  - Q: How do you handle a last-minute RSVP without reshuffling the whole room?
+    A: Re-solve from the approved plan with a per-guest movement penalty in the objective (higher for elders and wheelchair users), so guests move only when it pays for itself. The family sees a diff with reasons and approves it.
+
+---
+
+## docs/archive/BUILD_PLAN_section10_rev2.md
+Created: block 1
+Purpose: Archived §10–§11 from Decision #8 (single demo path schedule and checkpoints), superseded by Decision #16's two-hero schedule.
+Reads / imports: none
+Written because of: DECISION #16 (preserve history)
+Key concepts to study:
+  - Re-planning under new information (official problem statement discovered mid-planning)
+Interview Q/A this file supports:
+  - Q: Did your plan change during the hackathon?
+    A: Yes, three times, each logged with the reason. The biggest change was promoting the seating solver to a hero feature once we confirmed it was an official suggested problem, and cutting orchestration features to pay for it.
+
+---
+
+## docs/HANDOVER.md
+Created: block 1
+Purpose: Single-document onboarding for someone with no context: what Mehfil is, judging criteria, current status, working rules, locked scope, user experience, UI direction, architecture, all decisions, schedule, MVD, video storyline, risks, repo map, next steps, glossary.
+Reads / imports: summarises BUILD_PLAN.md, DECISION_LOG.md, SEATING_SOLVER_SPEC.md, CLAUDE_CODE_PROTOCOL.md
+Written because of: Krupa's request for a full handover before moving forward (after DECISION #17)
+Key concepts to study:
+  - Explaining a system to a newcomer: problem → scope → experience → architecture → plan
+  - Being explicit about what is real, simulated, or planned
+Interview Q/A this file supports:
+  - Q: Walk me through your project end to end.
+    A: Follow sections 1 → 5 → 6 → 8 of this file: the problem, the two hero flows, what a user sees, and how AWS powers each step, ending with the honest status of what shipped.
+
+---
+
+## docs/session-handoff.md
+Created: block 1
+Purpose: The resume point between chat sessions (Protocol §8): what was completed, the exact next step, phase targets, open questions, draft commit messages, environment facts.
+Reads / imports: refers to DECISION_LOG #18–#21, SEATING_SOLVER_SPEC.md v1.1
+Written because of: CLAUDE_CODE_PROTOCOL.md §8 (end-of-session handoff); Krupa's plan to start execution in a new chat
+Key concepts to study:
+  - Handoffs as engineering practice: making work resumable by someone (or some session) with no memory of it
+Interview Q/A this file supports:
+  - Q: How did you keep continuity across many AI-assisted sessions?
+    A: Every session ended with a handoff file (state, exact next step, open questions) and every session started from it, alongside an append-only decision log.
+
+---
+
+## shared/seating/ package setup (package.json, package-lock.json, tsconfig.json, vitest.config.ts, .gitignore)
+Created: block 2 (Phase A1)
+Purpose: Makes /shared/seating a self-contained TypeScript package: ES modules, strict type-checking, Vitest, zero runtime dependencies.
+Reads / imports: devDependencies only: typescript 7.1.2 (native compiler), vitest 5.1.2, tsx 4.23.16, @types/node 24
+Written because of: DECISION #24 (layout), #25 (own package.json), #21.8 (Vitest)
+Notes: Scripts: `npm test` (vitest run), `npm run typecheck` (tsc --noEmit), `npm run gen:fixtures` (tsx fixtures/generate.ts). tsc only type-checks (`noEmit`); Vitest, the Lambda bundler and Vite each compile TS themselves. `noUncheckedIndexedAccess` is on, so every `record[key]` lookup must handle `undefined`.
+Key concepts to study:
+  - Why a library shared by Lambda and the browser should have zero runtime dependencies
+  - package-lock.json: exact, reproducible installs
+  - tsconfig `strict`, `moduleResolution: Bundler`, `verbatimModuleSyntax` (type-only imports stay explicit)
+Interview Q/A this file supports:
+  - Q: How did you share one solver between your backend and frontend without a monorepo tool?
+    A: It's a plain TypeScript package with no runtime dependencies, imported by relative path from both the Lambda and the Vite app; each bundler compiles it. No workspaces, so nothing Windows- or Amplify-specific to debug.
+
+---
+
+## shared/seating/src/types.ts
+Created: block 2 (Phase A1)
+Purpose: The seating data model (spec §1.1): VenueTable, Guest, SolveRequest, Assignment, SolveResult, Violation, InfeasibilityReason, Warning, Move, ValidationResult, plus display names for rules H1–H7 and S1–S6.
+Reads / imports: config.ts (type only)
+Written because of: SEATING_SOLVER_SPEC.md §1.1; DECISION #26 (types + config are the only shared code)
+Notes: Two small additions beyond the spec text, both needed to report what the spec asks for: `Warning[]` on SolveResult (the spec requires split households to be "flagged to the family", H4/T8/P6) and concrete shapes for Violation / InfeasibilityReason / Move / GuestRef, which the spec names but doesn't define. There is no S4: the spec numbers soft rules S1, S2, S3, S5, S6.
+Key concepts to study:
+  - String-literal unions as closed enums
+  - The shared contract: a type file both sides compile against, with no logic in it
+Interview Q/A this file supports:
+  - Q: What's the shape of a solve result and why?
+    A: Status, assignment only when OK, hard violations (always empty when OK), soft score with per-rule breakdown, infeasibility reasons with numbers, a contention report (who wanted warm and didn't get it), a diff for re-solves, and per-guest explanations. Everything the UI shows comes from facts in this object.
+
+---
+
+## shared/seating/src/config.ts
+Created: block 2 (Phase A1)
+Purpose: Solver weights and thresholds (spec §1.3) with defaults and a pure `resolveConfig(overrides)` merge.
+Reads / imports: none
+Written because of: SEATING_SOLVER_SPEC.md §1.3; DECISION #26
+Notes: NEIGHBOUR_DIST is read as Euclidean distance between table centres in grid units, so with a 1-unit grid, 1.5 counts the 8 surrounding tables (incl. diagonals, √2 ≈ 1.41) as neighbours.
+Key concepts to study:
+  - Weights as config, not constants buried in code
+  - Lexicographic vs weighted objectives (W_MOVE defines the re-solve's primary objective, #21.1)
+Interview Q/A this file supports:
+  - Q: How did you choose the weights?
+    A: S1 (warmth × priority) dominates a full solve so warm seats go to whoever needs them most; re-solve is lexicographic (moves first, then soft score) so warmth is never bought with moves. All weights live in one config file and are covered by tests.
+
+---
+
+## shared/seating/ — planned files (Phase A, entries completed as each file is written)
+Created: block 2 (Phase A1, planning entry)
+Purpose: Map of the remaining Phase A files and the step that creates each.
+  - fixtures/prng.ts, fixtures/generate.ts, fixtures/official-400.json, fixtures/late-rsvp.json (#22, #23)
+  - src/validator.ts + test/validator.test.ts (A3; independent oracle, own derivations per #26)
+  - src/precheck.ts, src/solver.ts (A4) · soft-score breakdown (A5) · src/resolve.ts (A6) · src/explain.ts
+  - src/index.ts (public exports)
+  - test/solver.test.ts, resolve.test.ts, property.test.ts, explain.test.ts, fixtures.test.ts, independence.test.ts (A7)
+Written because of: DECISION #24
+
+---
+
+## shared/seating/fixtures/prng.ts
+Created: block 2 (Phase A, fixtures)
+Purpose: mulberry32 seeded pseudo-random generator with int / chance / pick / shuffle / weighted helpers, for the fixture generator only.
+Reads / imports: none
+Written because of: DECISION #21.6 (only fixtures use randomness, with a fixed seed), #23 (no dependency)
+Key concepts to study:
+  - A PRNG is a pure function of its seed, so seeded generation is reproducible
+  - Fisher–Yates shuffle
+Interview Q/A this file supports:
+  - Q: Your solver is deterministic, so where does randomness appear?
+    A: Only in fixture generation, behind a fixed seed, so the test data is varied but reproducible. The solver itself has no randomness and no time limits.
+
+---
+
+## shared/seating/fixtures/generate.ts (+ official-400.json, late-rsvp.json)
+Created: block 2 (Phase A, fixtures)
+Purpose: Builds OFFICIAL-400 (42-table venue, 400 confirmed synthetic guests + 8 pending + 4 declined) and LATE-RSVP (Mehta household) to the exact §9.1 targets; writes them as committed JSON (one table/guest per line); exports loaders used by tests and, later, Phase B seeding.
+Reads / imports: src/types.ts (types only), fixtures/prng.ts, node:fs/path/url. Never imports the solver or validator.
+Written because of: SEATING_SOLVER_SPEC.md §9.1; DECISIONS #22 (synthetic names), #23 (committed JSON + match test)
+Notes: Seed 20261220. Venue is a 7×6 grid: row 0 = heater wall (WARM), row 5 = entrance (DRAUGHT), accessible tables on the side aisles. Builds to targets (e.g. picks exactly 90 elder slots so 4 key elders + 90 + 2 explicit flags = 96 needs warmth) and throws if any target is missed. Beyond the spec's minimum it adds 8 PENDING / 4 DECLINED guests (exercises H5) and 3 one-sided incompatible pairs between random households (exercises symmetry). Key IDs (uncles, split household, oversize household, Mehta) are in `meta.key`. Regenerate: `npm run gen:fixtures`.
+Key concepts to study:
+  - Building fixtures to exact targets vs sampling and hoping
+  - Committed generated data + a "regenerate and compare" test to prevent drift
+Interview Q/A this file supports:
+  - Q: How do you know your test data actually represents the official problem?
+    A: The generator builds to the spec's exact numbers (400 guests, 96 needing warmth for 80 warm seats, 6 wheelchair users, the two uncles, a 12-person household) and throws if any is missed; a separate test re-derives every count from the committed JSON with its own code.
+
+---
+
+## shared/seating/src/validator.ts
+Created: block 2 (Phase A3)
+Purpose: The independent test oracle: `validate(request, assignment)` returns all hard-rule violations (H1–H7, each with rule ID, rule name, guest names, table) and the soft-score breakdown (S1, S2, S3, S5, S6).
+Reads / imports: src/types.ts, src/config.ts only (DECISION #26; enforced in A7 by test/independence.test.ts)
+Written because of: SEATING_SOLVER_SPEC.md §2, §3, §7; DECISIONS #21.2 (browser + server use), #21.4 (built first), #26 (own derivations)
+Notes: Interpretations made while implementing (see DECISION_LOG build note after #26): H4 for a household that must split requires span ≤ the exact minimum number of groups (brute-forced over the household, using the largest table's capacity and internal incompatible pairs); S2 uses Euclidean distance between table centres ≤ NEIGHBOUR_DIST; S1 is still counted for a guest who also breaks H7; unknown tables / unknown or duplicate guests are reported under H5; a pin to an unknown table is H6. Output is sorted by id, so it never depends on input order.
+Key concepts to study:
+  - Test oracles and why they must not share code with the system under test
+  - Turning a rule table into precise, boundary-aware checks (>= 70, used > seatUnits)
+  - Mutation testing as a check on the tests themselves
+Interview Q/A this file supports:
+  - Q: How do you know the validator itself is right?
+    A: 38 unit tests with a pass and a fail case per rule plus boundary cases, and I mutation-checked it: planting an off-by-one in the age rule, the capacity rule, or dropping incompatibility symmetry each made tests fail.
+
+---
+
+## shared/seating/test/validator.test.ts
+Created: block 2 (Phase A3)
+Purpose: 38 tests for the validator: pass + fail per hard rule H1–H7, derivation edges (age 69/70, grandparent under 70, explicit flag, wheelchair = 2 units, config overrides), exact soft-rule values (S1, S2, S3, S5, S6, sum), determinism under shuffled input, and an OFFICIAL-400 smoke check (empty plan → exactly 400 H5 violations).
+Reads / imports: vitest, src/validator.ts, src/types.ts, fixtures/generate.ts (loader)
+Written because of: Phase A3 (unit test per hard rule)
+Key concepts to study:
+  - Boundary-value testing
+  - Small hand-built venues with known distances for exact soft-score assertions
+Interview Q/A this file supports:
+  - Q: What's a test you wrote that caught a real mistake?
+    A: The determinism test initially expected an H1 capacity violation that wasn't there; the validator was right (4 units at a 4-unit table is legal) and the test's arithmetic was wrong, so the fixture in the test was fixed, not the validator.
+
+---
+
+## shared/seating/test/fixtures.test.ts
+Created: block 2 (Phase A, fixtures)
+Purpose: 13 tests: committed JSON is byte-identical to a fresh regeneration; every §9.1 number re-derived independently from the JSON (venue zones/accessibility, 400 confirmed, ~150 households + one of 12, 96 needs warmth vs 80 warm units, 6 wheelchair / 3 warm, 8 mobility-limited, 406 units, the uncles, the split household, P2/P3 sanity, referential integrity); LATE-RSVP Mehta facts.
+Reads / imports: vitest, node:fs, fixtures/generate.ts, src/types.ts
+Written because of: DECISION #23
+Key concepts to study:
+  - Golden-file tests (compare generated output to a committed file), with CRLF normalised for Windows/git
+Interview Q/A this file supports:
+  - Q: What stops someone hand-editing the fixture to make a test pass?
+    A: A test regenerates the fixture from the seed and requires the committed JSON to match byte for byte.
+
+---
+
+## shared/seating/src/model.ts
+Created: block 2 (Phase A4)
+Purpose: The solver side's canonical model: confirmed guests sorted by id with its own §1.2 derivations (needsWarmth, units, S1 priority, mobility), symmetric incompatibilities, households (with `together` = fits one table and no internal pair), largest table size, neighbour matrix.
+Reads / imports: config.ts, types.ts
+Written because of: SEATING_SOLVER_SPEC.md §1.2, §5.1; DECISION #26 (solver-side derivations, never imported by the validator)
+Notes: One file more than #24's layout. It's internal to the solver side (precheck, solver, resolve); A7 will check the validator never imports it.
+Key concepts to study:
+  - Canonicalisation: sorting inputs by ID makes output independent of input order (T10)
+Interview Q/A this file supports:
+  - Q: How do you guarantee the same output for the same guest list in a different order?
+    A: The first thing the solver does is canonicalise: tables by ID, guests by ID, incompatibilities made symmetric. Every loop runs over that order and every tie breaks on IDs.
+
+---
+
+## shared/seating/src/precheck.ts
+Created: block 2 (Phase A4)
+Purpose: Fail-fast feasibility checks P1–P6 (spec §4) with numbers in every message; P1–P5 make the solve INFEASIBLE immediately, P6 yields "household will be split" warnings.
+Reads / imports: model.ts, types.ts
+Written because of: SEATING_SOLVER_SPEC.md §4
+Notes: P5 covers pins to unknown tables, pins that break H7/H2, an incompatible pair pinned together, conflicting pins inside a household that must sit together, and pinned units/wheelchairs exceeding a table.
+Key concepts to study:
+  - Necessary vs sufficient conditions in constraint problems
+Interview Q/A this file supports:
+  - Q: What happens when the problem has no solution?
+    A: Cheap counting checks run first and fail with numbers ("25 wheelchair guests, 20 accessible slots"). If those pass but search still can't place a household, the result names the household and the rule that blocked it. A plan that breaks a hard rule is never returned.
+
+---
+
+## shared/seating/src/solver.ts
+Created: block 2 (Phase A4/A5)
+Purpose: Deterministic full solve: placement blocks (households, or minimal pieces of households that must split) → hardest-first greedy with best-fit → ejection-chain repair (depth ≤ 2) → first-improvement move/swap local search; plus the A5 result pieces (own soft-score breakdown, contention report, overflow reasons).
+Reads / imports: model.ts, precheck.ts, types.ts. No validator, no randomness, no clock.
+Written because of: SEATING_SOLVER_SPEC.md §5, §8; DECISIONS #21.6, #29, #32 (warmth-per-seat order), #33 (500k cap)
+Notes: `SeatingState` keeps incremental bookkeeping (units, wheelchairs, guest→table, household→tables) so each candidate costs O(block size). Tie-breaks are documented at the top of the file. Overflow reason codes: PINNED, TRADE_OFF, NO_ROOM, OUTRANKED (defined in types.ts; T2 re-derives each through the validator). `repair`, `localSearch`, `greedyOrder`, `buildBlocks` are exported for the A6 re-solve. `stats.stoppedBy` reports CONVERGED or EVALUATION_CAP.
+Measured on OFFICIAL-400: converges after 16,329 evaluations, ~19–28 ms; soft score 518.4; 53/96 needs-warmth guests at warm tables (80/80 warm units used).
+Key concepts to study:
+  - Greedy construction + local search for NP-hard packing
+  - Incremental (delta) evaluation; why each pairwise penalty is counted once, from the moving block
+  - Local optimality vs global optimality (T16 measures the gap)
+Interview Q/A this file supports:
+  - Q: Walk me through your solver.
+    A: Pre-checks with numbers, then households become placement blocks. Hardest blocks go first: pinned, wheelchair users, then the most warmth need per seat. Each takes the feasible table with the lowest added penalty, best-fit on ties. If a block fits nowhere, short ejection chains make room. Then move/swap local search runs until no single change helps, about 20 ms for 400 guests. An independent validator checks every plan.
+  - Q: Why warmth per seat?
+    A: Households sit together, so ranking by the single oldest member let big families fill warm tables with relatives. Ranking by warmth need per seat put 53 of 96 vulnerable guests in warm seats instead of 35, and everyone else is still away from the draught.
+
+---
+
+## shared/seating/src/index.ts
+Created: block 2 (Phase A4)
+Purpose: Public entry point: `solve()` (times the deterministic core from outside it), `validate`, config and types. A request with `previous` throws "not implemented yet: Phase A6" rather than silently ignoring it.
+Reads / imports: solver.ts, validator.ts, config.ts, types.ts
+Written because of: Krupa's A4 instruction (no clock in solver.ts); DECISION #24
+Key concepts to study:
+  - Keeping measurement outside pure code so determinism tests stay byte-exact
+Interview Q/A this file supports:
+  - Q: Your result has a timing field, so how is it byte-identical?
+    A: The core never reads a clock; the wrapper fills `stats.ms` afterwards. Determinism tests compare the core's output.
+
+---
+
+## shared/seating/test/solver.test.ts
+Created: block 2 (Phase A4/A5)
+Purpose: T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T15 on their assigned fixtures, plus the A5 checks (solver breakdown = validator breakdown; contention numbers match the plan). T2 re-derives every overflow guest's reason code by trying every move to a warm table and every swap with a warm-table household group through the validator, and also asserts no single move/swap would lower the soft score.
+Reads / imports: vitest, src/index.ts, src/solver.ts, src/validator.ts, src/types.ts, fixtures/generate.ts
+Written because of: SEATING_SOLVER_SPEC.md §9.2; DECISION #21.5
+Key concepts to study:
+  - Verifying explanations against facts, not against the code that produced them
+Interview Q/A this file supports:
+  - Q: How do you know your "why not a warm seat" explanations are true?
+    A: The test independently tries every move and swap that would put that guest at a warm table and asks the validator what happens. The explanation's category must match, and no such change may improve the plan.
+
+---
+
+## shared/seating/test/property.test.ts
+Created: block 2 (Phase A4)
+Purpose: T16: 50 tiny seeded venues; exhaustive brute force over household → table assignments (own pruning and scoring, cross-checked with the validator); asserts 0 misses, solver-OK ⇒ validator clean, brute-infeasible ⇒ solver INFEASIBLE; reports the optimality gap.
+Reads / imports: vitest, src/index.ts, src/validator.ts, fixtures/generate.ts (buildTinyFixture)
+Written because of: SEATING_SOLVER_SPEC.md §9.2 T16, §5.7
+Measured: 45 feasible / 5 infeasible seeds; 0 misses; optimal on 44/45; gap mean 0.07, max 3.00.
+Key concepts to study:
+  - Property-based testing; brute force as ground truth on small instances
+Interview Q/A this file supports:
+  - Q: You claim local optimality, so how far from optimal is it?
+    A: On 50 tiny brute-forced venues it found the true optimum 44 times out of 45 feasible ones; the one miss was off by 3 penalty points (one neighbouring-table penalty). It never missed a feasible plan.
+
+---
+
+## shared/seating/fixtures/generate.ts — update (Phase A4)
+Added in-code variants (not committed, per #23): `withWheelchairOverflow` (T5), `withWarmthOverflow` (T6), `buildTinyFixture(seed)` (T16). The committed JSON is unchanged (fixtures.test.ts still passes byte-for-byte).
+
+---
