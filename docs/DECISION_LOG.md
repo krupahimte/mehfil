@@ -700,3 +700,31 @@ Why this way: Spec §5 as amended by #32/#33; determinism enforced by canonical 
 Alternative passed over: Letting the solver import the validator as a final self-check. Rejected, because it would blur the oracle boundary; the API layer (Phase B) runs the validator instead.
 Small additions recorded so they're not silent: `GuestRef.reasonCode` (PINNED / TRADE_OFF / NO_ROOM / OUTRANKED) and `stats.stoppedBy` on the result type; src/model.ts as a solver-internal file (#24 layout plus one).
 Links: shared/seating/src/*, test/solver.test.ts, test/property.test.ts
+
+---
+
+## DECISION #34 — T12 checks minimality independently instead of a fixed "≤ 4 moved" bound (amends spec §9.2 T12)
+Timestamp: 2026-12-19T14:30:00+05:30
+Block: 2
+Status: APPROVED
+Question: In the approved OFFICIAL-400 plan all 8 accessible non-draught tables are full, and the Mehtas (6 units, 1 wheelchair, need warmth) must sit together at one. Freeing 6 units needs ≥ 5 guests to move before re-seating them, and 6 is the cheapest that works (the 5-guest option evicts a wheelchair grandparent with nowhere to go). The spec's "≤ 4" was an estimate written before the fixture existed.
+  A) Independent minimality check: the test enumerates every accessible non-draught table and every set of whole household groups it could clear, re-seats each evicted group at a table with room (validator-checked), finds the minimum move cost of any such option, and asserts the solver's move cost (validator S5) is no higher; logs the "≤ 4 impossible" lower bound
+     — pros: proves "fewest moves found" rather than a guess; honest README number; cons: more complex test; cost: ~25 min
+  B) Change the fixture so the plan leaves warm accessible space — cons: tunes data to pass a test (breaks #16 rule 7); cost: ~15 min
+  C) Bound ≤ 6 — pros: 1 line; cons: another magic number; cost: 1 min
+Recommendation: A, because it checks the real promise (no cheaper fix existed) instead of a number.
+Chosen: A
+Rationale: Approved by Krupa.
+Tradeoff accepted: The check covers the same move class the re-solve uses (clear one target table, re-seat each evicted household directly into free space). Longer cascades are not enumerated, so the claim stays "fewest moves found by the search", not a proven global minimum.
+Reversibility: Reversible
+Links: docs/SEATING_SOLVER_SPEC.md §9.2 (T12); shared/seating/test/resolve.test.ts
+
+## BUILD NOTE (no new decision) — Phase A6 complete (branch feat/seating-resolve)
+Timestamp: 2026-12-19T14:40:00+05:30
+Block: 2
+Status: RECORDED
+What was built: src/resolve.ts (lexicographic re-solve), index.ts routes requests with `previous` to it, test/resolve.test.ts. 79/79 tests pass; type-check clean.
+Why this way: Spec §6 as written, with #21.1's lexicographic objective implemented as an acceptance rule (move cost first, soft score only on ties) rather than a weighted sum, so warmth can never buy a move.
+Alternative passed over: The simpler "free space or eject the smallest block" re-solve (Krupa chose full spec at the A5 checkpoint).
+Small additions recorded: `SolveResult.movement` ({ moved, movedByFullSolve }) for the §6 metric; reason code KEPT_IN_PLACE.
+Links: shared/seating/src/resolve.ts, src/index.ts, src/types.ts, test/resolve.test.ts; DECISION #34

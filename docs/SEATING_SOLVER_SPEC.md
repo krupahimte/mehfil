@@ -274,7 +274,7 @@ All tests run against the **validator** and check rules, not one exact "pretty" 
 | T9 | Pins | A valid pin is honoured; a conflicting pin (both uncles pinned to the same table) is rejected at input with P5 |
 | T10 | Determinism | Same input 3× gives byte-identical output; shuffled input order gives identical output |
 | T11 | Late RSVP, easy (household of 4, free seats exist) | 0 existing guests moved |
-| T12 | Late RSVP, official (Mehta family) | Hard rules all hold; Mehtas together at an accessible non-draught table; moved guests ≤ 4, each with a reason; no existing guest moved purely for warmth; metric: moves vs full re-solve reported |
+| T12 | Late RSVP, official (Mehta family) | Hard rules all hold; Mehtas together at an accessible non-draught table; move cost (S5) ≤ the minimum found by an independent enumeration of every accessible non-draught table and every set of whole households that could be cleared and re-seated (DECISION #34; replaces "moved guests ≤ 4", which the fixture's approved plan makes impossible); every move has a reason; no existing guest moved purely for warmth; metric: moves vs full re-solve reported |
 | T13 | Late decline | Nobody else moves; freed seats reflected |
 | T14 | Late new incompatibility at the same table | Exactly one block moves (the smaller one), with a reason |
 | T15 | Performance | OFFICIAL-400 solve < 2 s; re-solve < 1 s (measured in CI and in Lambda, reported) |
