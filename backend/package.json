@@ -1,0 +1,27 @@
+{
+  "name": "@mehfil/backend",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Mehfil Phase B: seating API handlers (solve, validate/approve, rsvp-late), DynamoDB access, membership checks, seed script and local harness.",
+  "type": "module",
+  "scripts": {
+    "db:up": "docker run -d --rm --name mehfil-dynamodb -p 8000:8000 amazon/dynamodb-local -jar DynamoDBLocal.jar -inMemory -sharedDb",
+    "db:down": "docker stop mehfil-dynamodb",
+    "db:init": "tsx src/scripts/createTables.ts",
+    "seed": "tsx src/scripts/seed.ts",
+    "invoke": "tsx src/harness.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@aws-sdk/client-dynamodb": "^3.1194.0",
+    "@aws-sdk/lib-dynamodb": "^3.1194.0"
+  },
+  "devDependencies": {
+    "@types/aws-lambda": "^8.10.165",
+    "@types/node": "^24.19.5",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}

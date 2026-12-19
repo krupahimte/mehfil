@@ -738,3 +738,123 @@ Why this way: Explanations are deterministic templates (#21.7), each line a chec
 Alternative passed over: Snapshot-testing the explanation text. Rejected, because a snapshot proves the text didn't change, not that it's true.
 Honest note: A planted S2-wording bug initially survived T17 because OFFICIAL-400 has no neighbouring incompatible pair; a 2-table case was added and now catches it.
 Links: shared/seating/src/explain.ts, src/types.ts, src/solver.ts, src/resolve.ts, test/explain.test.ts, test/independence.test.ts
+
+---
+
+## DECISION #35 — Lambda code in a /backend package, bundled by CDK NodejsFunction (esbuild)
+Timestamp: 2026-12-19T17:42:00+05:30
+Block: 3 (Phase B)
+Status: APPROVED
+Question: Where does the Lambda code live, and how is it bundled, given that it must import /shared/seating/src by relative path (#1, #24)?
+  A) New /backend package (own package.json, strict tsconfig, Vitest); handlers in backend/src/handlers/, helpers in backend/src/lib/; bundled at deploy by CDK NodejsFunction (esbuild follows ../../shared imports)
+     — pros: same pattern as /shared/seating; one test runner (#21.8); testable without CDK; cons: a third node_modules; cost: ~20 min
+  B) infra/lambda/ inside the CDK package — pros: one package; cons: mixes Jest and Vitest; CDK dependencies leak into handler tests; cost: ~15 min
+  C) /backend compiled by tsc and zipped with lambda.Code.fromAsset — pros: no esbuild; cons: tsc can't cleanly bundle ../shared outside rootDir; cost: ~40 min
+Recommendation: A
+Chosen: A
+Rationale: Krupa approved A. Matches the existing package pattern, keeps Vitest as the only handler test runner, and esbuild already resolves the solver's ESM ".js" specifiers to .ts sources.
+Tradeoff accepted: A third node_modules folder; the bundle step only runs at deploy (Phase D), so the bundled path is first exercised then.
+Reversibility: Reversible (cheap now, annoying after Phase C)
+Links: backend/ (package.json, tsconfig.json, src/, test/); infra/lib (NodejsFunction wiring in Phase D)
+
+---
+
+## DECISION #36 — Caller identity from an HTTP API (v2) Cognito JWT authorizer; weddingId in the body
+Timestamp: 2026-12-19T17:42:00+05:30
+Block: 3 (Phase B)
+Status: APPROVED
+Question: How does the caller's identity (and weddingId) reach a handler, locally and in production?
+  A) HTTP API (v2) + Cognito JWT authorizer; handlers read event.requestContext.authorizer.jwt.claims.sub; the harness builds the same v2 event with `sub` set; weddingId arrives in the JSON body and is never trusted until the membership check passes
+     — pros: identical handler code locally and in production; cheaper, simpler API; stage throttling for cost guardrails; cons: locally the JWT signature is not verified; cost: ~15 min
+  B) REST API (v1) + Cognito User Pools authorizer — pros: API keys and usage plans; cons: pricier, more config, different event shape; cost: ~25 min
+  C) A plus locally signed JWTs verified by aws-jwt-verify — pros: exercises crypto locally; cons: a verification path production doesn't use; cost: ~45 min
+Recommendation: A
+Chosen: A
+Rationale: Krupa approved A. The handler reads identity the same way in both environments; API Gateway does the signature check in production.
+Tradeoff accepted: The local harness and the 403 test prove the membership logic, not JWT verification. This goes in the README under "known limits" (Krupa's instruction).
+Reversibility: Reversible until the Phase D deploy
+Links: backend/src/lib/http.ts (identity extraction), backend/src/harness.ts, README "known limits" (Phase D)
+
+---
+
+## DECISION #37 — AWS SDK v3 DocumentClient; endpoint and table names from environment
+Timestamp: 2026-12-19T17:42:00+05:30
+Block: 3 (Phase B)
+Status: APPROVED
+Question: Which DynamoDB access library, and how is the local endpoint configured?
+  A) @aws-sdk/client-dynamodb + @aws-sdk/lib-dynamodb (DocumentClient); DYNAMODB_ENDPOINT env (http://localhost:8000 locally, unset in Lambda); table names from env (TABLE_*) so CDK can inject them; DynamoDB Local via the amazon/dynamodb-local Docker image
+     — pros: official SDK, in the Lambda runtime; conditional writes and transactions first-class; cons: some verbosity; cost: ~15 min
+  B) An ORM (ElectroDB / dynamoose) — pros: less boilerplate; cons: another dependency and abstraction; cost: ~30 min
+  C) Raw client-dynamodb with hand marshalling — cons: noisy code; cost: ~25 min
+Recommendation: A
+Chosen: A
+Rationale: Krupa approved A. Standard tool, and conditional writes / TransactWriteItems stay easy to read and explain.
+Tradeoff accepted: Some request-building verbosity; table names must be passed through env in every environment.
+Reversibility: Reversible
+Links: backend/src/lib/db.ts, backend/src/lib/tables.ts
+
+---
+
+## DECISION #38 — Immutable plan versions; approval writes a new APPROVED version (keystone for History)
+Timestamp: 2026-12-19T17:42:00+05:30
+Block: 3 (Phase B)
+Status: APPROVED
+Question: How are seating plans versioned and approved, given that approval goes through POST /seating/validate (#21.2) and the plan being approved may differ from the stored draft after drag edits?
+  A) Immutable versions: every solve, rsvp-late and approve writes a NEW item (SK "000001", "000002"…; next = latest + 1; PutItem with ConditionExpression attribute_not_exists, so a race returns 409, never a silent overwrite). Validate without `approve` writes nothing; with `approve: true` it re-validates against current tables and guests and, if clean, writes a new APPROVED version (basedOnVersion, approvedBy, approvedAt). Current plan = latest APPROVED version
+     — pros: full history; nothing overwritten; drag edits need no extra endpoint; cons: one ~15 KB item per action; cost: ~30 min
+  B) Approve updates the DRAFT item in place — cons: drag edits need a 4th save-draft endpoint; cost: ~40 min
+  C) One "current plan" item overwritten each time — cons: loses history and basedOnVersion; cost: ~15 min
+Recommendation: A
+Chosen: A
+Rationale (Krupa): #4 is the keystone. Immutable versions unlock the History tab and make concurrent approves visible (409) instead of silent.
+Tradeoff accepted: Storage grows by one item per action (trivial at demo scale); "approval sets status/approvedBy/approvedAt" (§1.4) is realised on the new APPROVED item rather than by updating the draft.
+Reversibility: Hard after real data exists; reversible now
+Links: backend/src/lib/plans.ts, backend/src/handlers/validate.ts, docs/SEATING_SOLVER_SPEC.md §1.4
+
+---
+
+## DECISION #39 — Vitest integration tests in backend/test against DynamoDB Local (never skipped)
+Timestamp: 2026-12-19T17:42:00+05:30
+Block: 3 (Phase B)
+Status: APPROVED
+Question: Handler test runner, location, and DynamoDB Local lifecycle?
+  A) Vitest in backend/test/ against DynamoDB Local started by one script (npm run db:up → docker run -p 8000:8000 amazon/dynamodb-local -inMemory); tests create tables under a per-run name prefix; if DynamoDB Local is unreachable, tests FAIL with a clear message (never skip)
+     — pros: real conditional-write and transaction behaviour; simple; cons: start Docker first; cost: ~20 min
+  B) Testcontainers — cons: extra dependency, flaky on Windows, slower; cost: ~35 min
+  C) aws-sdk-client-mock — cons: no real conditional writes or transactions; cost: ~20 min
+Recommendation: A
+Chosen: A
+Rationale: Krupa approved A. Tests real DynamoDB behaviour at the lowest Windows risk.
+Tradeoff accepted: The developer starts DynamoDB Local before `npm test`; in-memory data is lost when the container stops (intended).
+Reversibility: Reversible
+Links: backend/test/*, backend/package.json (db:up, db:down)
+
+---
+
+## DECISION #40 — rsvp-late writes only a DRAFT carrying guestChanges; approval applies them atomically
+Timestamp: 2026-12-19T17:42:00+05:30
+Block: 3 (Phase B)
+Status: APPROVED
+Question: What does POST /seating/rsvp-late write? (If late guests are stored immediately, a Reject leaves stored guests disagreeing with the approved plan, and retries duplicate guests.)
+  A) Write new guests AND a DRAFT plan in one TransactWriteItems — cons: after Reject, stored data fails the validator; retries duplicate; cost: ~25 min
+  B) Write ONLY a DRAFT plan carrying `guestChanges` (added / declined / changed guests). Approving that draft (validate + approve, #38) applies the guest changes and writes the APPROVED plan in one TransactWriteItems. Reject = write nothing
+     — pros: guests table always matches the approved plan; Reject is a true no-op; retries safe; cons: approve must handle guestChanges; cost: ~45 min
+  C) Two requests (new add-guests endpoint, then re-solve) — cons: 4th endpoint, same inconsistency as A between calls; cost: ~40 min
+Recommendation: B
+Chosen: B
+Rationale (Krupa): costs ~20 extra minutes but keeps the "stored data agrees with the approved plan" invariant from #21.2.
+Tradeoff accepted: Approval is a transaction across two tables (guests + seating_plans); a DRAFT is only meaningful relative to its basedOnVersion, so approving a stale draft must be refused.
+Reversibility: Reversible now; hard after Phase C wires the UI to it
+Links: backend/src/handlers/rsvpLate.ts, backend/src/handlers/validate.ts, backend/src/lib/plans.ts
+
+## BUILD NOTE (no new decision) — Phase B: seating API on DynamoDB Local; race bug found and fixed (branch feat/seating-api)
+Timestamp: 2026-12-19T18:10:00+05:30
+Block: 3 (Phase B)
+Status: RECORDED
+What was built: /backend package (#35): handlers solve / validate (check or approve) / rsvp-late; one wrapper that checks identity → body → membership before any wedding data is read (#11); immutable plan versions with conditional writes (#38); rsvp-late drafts carrying guestChanges, applied in the approval transaction (#40); seed script (OFFICIAL-400 → W-DEMO + an outsider in W-OUTSIDER, #21.10); local harness building HTTP API v2 events (#36); 29 Vitest integration tests against DynamoDB Local (#39). 29/29 pass (5 repeat runs green); solver package still 87/87.
+Why this way: Every check the server makes (validator, staleness) runs on data that a conditional write then proves unchanged, so "stored data agrees with the approved plan" holds even under concurrent requests.
+Alternative passed over: A lock / lease item per wedding. Rejected: dense version numbers plus attribute_not_exists already give optimistic concurrency with no extra item or expiry handling.
+Honest note (bug found by a test): the first approve implementation checked staleness against `latestApproved` read at the start but took the new version number from `latestPlan` read later. Two simultaneous approvals of one draft both returned 201 (the race test failed: statuses 201, 201). Fix: `readSnapshot()` reads the newest version FIRST, then the approved plan and wedding data; any later write makes our put of latest + 1 fail with 409. Applied to all three handlers. Race test now: 201 + 409 VERSION_CONFLICT.
+Not covered by a test: the 500 path where the solver's own plan fails the validator (would require planting a solver bug; not faked).
+Small additions recorded: plan items carry `source` (SOLVE / RSVP_LATE / APPROVE), `createdAt`, and `movement`; explanations are returned in responses but not stored (size). Roles are stored on memberships but not enforced (any member may approve); revisit if needed.
+Links: backend/src/**, backend/test/**, backend/package.json

@@ -444,3 +444,88 @@ Purpose: Protocol Principle E study brief for Phase A: what was built, files, de
 Written because of: CLAUDE_CODE_PROTOCOL.md §1 Principle E
 
 ---
+
+## backend/ package setup (package.json, package-lock.json, tsconfig.json, vitest.config.ts, .gitignore)
+Created: block 3 (Phase B, branch feat/seating-api)
+Purpose: The Phase B package (#35). Scripts are the local workflow: db:up → db:init → seed → invoke / test. Runtime deps: @aws-sdk/client-dynamodb, @aws-sdk/lib-dynamodb only.
+Reads: shared/seating/src (relative import via src/lib/seating.ts)
+Written because of: DECISIONS #35, #37, #39
+Key concepts to study:
+  - vitest.config.ts sets a per-run TABLE_PREFIX in the main process so globalSetup and workers use the same fresh tables
+Interview questions this file could answer:
+  - Q: Why not npm workspaces?
+    A: DECISION #1: relative imports, bundled by esbuild at deploy; no workspace tooling quirks on Windows/Amplify.
+
+---
+
+## backend/src/lib/tables.ts, db.ts, seating.ts
+Created: block 3
+Purpose: Table names (env-driven, so CDK and tests can inject them) and key schemas; local-only createTables; the DocumentClient (DYNAMODB_ENDPOINT locally, unset in Lambda) and a paginating queryAll; the single re-export of the solver package.
+Reads: @aws-sdk/*, shared/seating/src/index.ts
+Written because of: DECISIONS #10, #37; spec §1.4
+Key concepts to study:
+  - Zero-padded sort keys make string order equal version order
+  - removeUndefinedValues for optional fields
+
+---
+
+## backend/src/lib/http.ts, handler.ts, membership.ts
+Created: block 3
+Purpose: HTTP API v2 parsing (caller `sub` from the JWT authorizer claims, JSON body, id checks, HttpError → JSON); the seatingHandler wrapper every endpoint uses: 401 → 400 → 403 before any wedding data is read; the memberships lookup (same 403 for "not yours" and "doesn't exist").
+Reads: aws-lambda types, lib/db.ts, lib/tables.ts
+Written because of: DECISIONS #11, #36
+Key concepts to study:
+  - Enforcing isolation in one wrapper instead of trusting each handler to remember
+  - Why a missing wedding returns 403, not 404 (no existence leak)
+Interview questions this file could answer:
+  - Q: How do you stop one family reading another's seating plan?
+    A: The weddingId from the client is never trusted: every handler first looks up (JWT sub, weddingId) in memberships and returns 403 if absent. A test calls all three endpoints as a user from another wedding and asserts 403 and that nothing was written.
+
+---
+
+## backend/src/lib/guests.ts, plans.ts, seed.ts
+Created: block 3
+Purpose: guests.ts checks guest input field by field and applies guestChanges; plans.ts loads wedding data, reads plan versions, readSnapshot (ordered reads), putPlan (conditional) and putApprovedPlan (TransactWriteItems: plan + guest changes); seed.ts resets a wedding and batch-writes tables, guests and memberships with UnprocessedItems retry.
+Reads: lib/db.ts, lib/tables.ts, lib/http.ts, solver types
+Written because of: DECISIONS #38, #40; the race-test build note
+Key concepts to study:
+  - Optimistic concurrency with dense versions + attribute_not_exists
+  - Time-of-check vs time-of-use: why the read ORDER in readSnapshot matters
+  - TransactWriteItems for cross-table all-or-nothing writes
+Interview questions this file could answer:
+  - Q: Two people press Approve at the same time. What happens?
+    A: Both compute version latest + 1 from a snapshot read newest-version-first; DynamoDB's conditional put lets exactly one succeed and the other gets 409. A test fires both at once and asserts one 201 and one 409. An earlier version read the version number later than the staleness check and let both succeed; the test caught it.
+
+---
+
+## backend/src/handlers/solve.ts, validate.ts, rsvpLate.ts
+Created: block 3
+Purpose: POST /seating/solve (full solve → DRAFT); POST /seating/validate (check only, or approve: staleness check, re-validate against current data + pending guestChanges, new APPROVED version + guest writes in one transaction); POST /seating/rsvp-late (re-solve on the approved plan → DRAFT carrying guestChanges; guests untouched until approval).
+Reads: lib/*, shared/seating solve + validate
+Written because of: DECISIONS #18, #21.2, #38, #40; spec §6, §7
+Key concepts to study:
+  - The independent validator gates every write (#21.2)
+  - A draft is only approvable on top of the approved plan it was based on (STALE_PLAN)
+Interview questions this file could answer:
+  - Q: Why doesn't rsvp-late write the new guests immediately?
+    A: If the family rejects the draft, stored guests would no longer match the approved plan, which the validator would reject. The draft carries the changes; approval writes them and the plan atomically.
+
+---
+
+## backend/src/scripts/createTables.ts, seed.ts; backend/src/harness.ts
+Created: block 3
+Purpose: Local-only table creation; seeding OFFICIAL-400 into W-DEMO (owner local-demo-user) plus local-outsider in an empty W-OUTSIDER for the 403 test; the harness, which builds the exact HTTP API v2 event API Gateway sends (sub in requestContext.authorizer.jwt.claims) and invokes a handler, with helpers --assignment-from and --late-rsvp.
+Reads: shared/seating/fixtures/generate.ts, lib/*, handlers/*
+Written because of: DECISIONS #36, #21.10; no SAM CLI on the machine
+Key concepts to study:
+  - Locally the JWT signature is not verified (README "known limits")
+
+---
+
+## backend/test/ (globalSetup.ts, helpers.ts, membership / solve / validate / rsvpLate .test.ts)
+Created: block 3
+Purpose: 29 integration tests against DynamoDB Local; the run FAILS (never skips) if DynamoDB Local is unreachable. Covers 401/400/403 on every route with nothing written, solve + determinism + infeasible + not seeded, check-only vs approve, refusal of an invalid plan (422), staleness (409), the concurrent-approve race, the late-RSVP draft → reject → approve flow, decline, bad input.
+Reads: src/harness.ts, src/lib/*, shared/seating/fixtures/generate.ts
+Written because of: DECISION #39; Phase B checkpoint
+Key concepts to study:
+  - Tests asserting on stored data, not just on the HTTP response
