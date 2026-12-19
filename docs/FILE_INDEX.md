@@ -405,3 +405,42 @@ Interview Q/A this file supports:
     A: The test independently tries clearing every accessible warm-side table of every combination of households, re-seats them wherever they legally fit, and asks the validator. The cheapest option it finds costs exactly what the re-solve chose (6 guests). Even ignoring re-seating, no option moves fewer than 5, so the spec's original "≤ 4" guess was impossible.
 
 ---
+
+## shared/seating/src/explain.ts
+Created: block 2 (branch feat/seating-explain)
+Purpose: Per-guest explanation lines and the contention summary (spec §8), template text from facts only (#21.7): zone, H7, H2, S3, pin, incompatible partners with distance and S2 status, household together/split, overflow reason, re-solve move.
+Reads / imports: model.ts, types.ts
+Written because of: SEATING_SOLVER_SPEC.md §8; T17
+Key concepts to study:
+  - Explanations as checkable claims rather than free text
+Interview Q/A this file supports:
+  - Q: Where do your explanations come from, an LLM?
+    A: No. Deterministic templates filled from facts of the plan, and a test parses every line as a claim and re-checks it.
+
+---
+
+## shared/seating/test/explain.test.ts
+Created: block 2 (branch feat/seating-explain)
+Purpose: T17: parses every explanation line (full solve, Mehta re-solve, and a 2-table venue that forces a neighbouring incompatible pair) and re-checks it against the plan; unknown line formats fail; checks completeness and the summary's numbers.
+Reads / imports: vitest, src/index.ts, src/validator.ts, fixtures/generate.ts
+Written because of: SEATING_SOLVER_SPEC.md §9.2 T17
+Notes: Mutation-checked: describing standard tables as warm, an S2 threshold error, and an off-by-one in the summary each fail it. The S2 case initially survived (no neighbouring pair exists in OFFICIAL-400), which is why the 2-table case was added.
+
+---
+
+## shared/seating/test/independence.test.ts
+Created: block 2 (branch feat/seating-explain)
+Purpose: A7: validator.ts imports only types and config; no solver-side file imports the validator; every src file is classified; no Math.random / Date.now / new Date / performance.now / crypto randomness in solver-side files or the validator.
+Reads / imports: vitest, node:fs/path/url
+Written because of: DECISIONS #21.4, #26, #21.6; Krupa's A4 determinism instruction
+Key concepts to study:
+  - Architecture rules as tests (fitness functions)
+
+---
+
+## docs/study-briefs/block-2.md
+Created: block 2
+Purpose: Protocol Principle E study brief for Phase A: what was built, files, decisions, concepts, three interview Q&As.
+Written because of: CLAUDE_CODE_PROTOCOL.md §1 Principle E
+
+---

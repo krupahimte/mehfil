@@ -17,6 +17,7 @@
 // The solver keeps its own incremental checks; it does NOT import the validator. Tests judge its
 // output with the independent validator (§7).
 
+import { explain } from './explain.js';
 import { buildModel, type GuestInfo, type HouseholdInfo, type Model } from './model.js';
 import { precheck } from './precheck.js';
 import type {
@@ -623,15 +624,18 @@ export function solveFull(request: SolveRequest): SolveResult {
 
   const stoppedBy = localSearch(s);
   const breakdown = s.breakdown();
+  const assignment = s.assignment();
+  const overflow = overflowOf(s);
+  const ex = explain(m, { assignment, overflow, warnings: pre.warnings });
   return {
     status: 'OK',
-    assignment: s.assignment(),
+    assignment,
     hardViolations: [],
     softScore: breakdown.S1 + breakdown.S2 + breakdown.S3 + breakdown.S5 + breakdown.S6,
     breakdown,
     warnings: pre.warnings,
-    contention: { warmUnits: warmUnitsOf(m), warmthDemand: m.guests.filter((g) => g.warm).length, overflow: overflowOf(s) },
-    explanations: {},
+    contention: { warmUnits: warmUnitsOf(m), warmthDemand: m.guests.filter((g) => g.warm).length, overflow, summary: ex.summary },
+    explanations: ex.explanations,
     stats: { evaluations: s.evaluations, ms: 0, stoppedBy },
   };
 }

@@ -23,6 +23,7 @@
 //
 // Deterministic like solver.ts: no randomness, no clock; ties broken as documented inline.
 
+import { explain } from './explain.js';
 import { buildModel } from './model.js';
 import { precheck } from './precheck.js';
 import {
@@ -296,6 +297,7 @@ export function resolve(request: SolveRequest): SolveResult {
     movedByFullSolve = m.guests.filter((g) => prev[g.id] !== undefined && full.assignment![g.id] !== prev[g.id]).length;
   }
 
+  const ex = explain(m, { assignment, overflow, warnings: pre.warnings, diff });
   return {
     status: 'OK',
     assignment,
@@ -303,10 +305,10 @@ export function resolve(request: SolveRequest): SolveResult {
     softScore: breakdown.S1 + breakdown.S2 + breakdown.S3 + breakdown.S5 + breakdown.S6,
     breakdown,
     warnings: pre.warnings,
-    contention: { warmUnits: warmUnitsOf(m), warmthDemand: m.guests.filter((g) => g.warm).length, overflow },
+    contention: { warmUnits: warmUnitsOf(m), warmthDemand: m.guests.filter((g) => g.warm).length, overflow, summary: ex.summary },
     diff,
     movement: { moved: diff.length, movedByFullSolve },
-    explanations: {},
+    explanations: ex.explanations,
     stats: { evaluations: s.evaluations, ms: 0, stoppedBy },
   };
 }
