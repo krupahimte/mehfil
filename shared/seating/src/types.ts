@@ -113,6 +113,8 @@ export interface Warning {
 export type OverflowReasonCode =
   /** The family pinned their block to this table. */
   | 'PINNED'
+  /** Re-solve only: kept at their approved seat; a late-RSVP re-solve moves nobody just for warmth. */
+  | 'KEPT_IN_PLACE'
   /** No warm table can take their household group, and no swap with a warm-table group is feasible. */
   | 'NO_ROOM'
   /** Swaps are feasible, but every warm-table group they could swap with brings at least as much warmth need. */
@@ -160,6 +162,8 @@ export interface SolveResult {
   contention: { warmUnits: number; warmthDemand: number; overflow: GuestRef[] };
   /** Re-solve only: guests whose table changed, with reason. */
   diff?: Move[];
+  /** Re-solve only (§6 metric): guests moved, vs guests a full solve from scratch would have moved (null if that solve is infeasible). */
+  movement?: { moved: number; movedByFullSolve: number | null };
   /** Per guest, generated from facts (§8). */
   explanations: Record<string, string[]>;
   /** stoppedBy: CONVERGED = locally optimal for move/swap; EVALUATION_CAP = stopped early (DECISION #33). */

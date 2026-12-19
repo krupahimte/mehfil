@@ -377,3 +377,31 @@ Interview Q/A this file supports:
 Added in-code variants (not committed, per #23): `withWheelchairOverflow` (T5), `withWarmthOverflow` (T6), `buildTinyFixture(seed)` (T16). The committed JSON is unchanged (fixtures.test.ts still passes byte-for-byte).
 
 ---
+
+## shared/seating/src/resolve.ts
+Created: block 2 (Phase A6, branch feat/seating-resolve)
+Purpose: Late-RSVP re-solve with minimal movement (spec §6). Keeps every block that can stay; repairs what the change broke by evicting the smallest block (lower move cost → fewer units → higher blockId); places new/changed blocks hardest-first with a lexicographic table choice (move cost → soft penalty → best fit → tableId); ejection chains ordered by move cost; local search only on new/changed/displaced blocks, accepting only lower move cost or equal move cost with lower soft score. Outputs a diff with reasons, S5, and the `movement` metric (moved vs a full solve from scratch).
+Reads / imports: model.ts, precheck.ts, solver.ts (blocks, SeatingState, greedyOrder, localSearch, overflowOf, solveFull), types.ts
+Written because of: SEATING_SOLVER_SPEC.md §6; DECISION #21.1 (lexicographic objective)
+Notes: Overflow guests whose block the re-solve kept in place get reason code KEPT_IN_PLACE ("a late-RSVP re-solve moves nobody just for warmth; run Solve seating to rebalance"). Measured: Mehta re-solve moves 6 guests (two non-warmth wheelchair households from T08 to the empty accessible T42), equal to the cheapest option an independent enumeration finds; a full solve would have moved 232; ~30–45 ms including the comparison solve.
+Key concepts to study:
+  - Lexicographic objectives vs weighted sums
+  - Minimal-disruption re-planning; "smallest block moves" repair rule
+Interview Q/A this file supports:
+  - Q: A family RSVPs the night before. What happens?
+    A: The approved plan is the starting point. Declines free seats without moving anyone. The new household goes where it fits; if nowhere, the cheapest ejection is chosen, measured in weighted moves so elders and wheelchair users move last. Nobody is moved for warmth. The family sees a diff with a reason per move: for the Mehtas, 6 guests moved instead of the 232 a fresh solve would move.
+
+---
+
+## shared/seating/test/resolve.test.ts
+Created: block 2 (Phase A6, branch feat/seating-resolve)
+Purpose: Re-solve tests: no-change sanity, determinism, T11 (easy late household: 0 moves), T12 (Mehtas: together at an accessible non-draught table; every move has a non-warmth reason; move cost ≤ the cheapest option from an independent enumeration per DECISION #34; logs the "≤ 4 impossible" lower bound), T13 (decline: 0 moves, seats freed), T14 (new incompatibility: exactly one block moves, the one the documented rule picks, with an H3 reason), T15 (re-solve < 1 s).
+Reads / imports: vitest, src/index.ts, src/resolve.ts, src/validator.ts, fixtures/generate.ts
+Written because of: SEATING_SOLVER_SPEC.md §9.2 T11–T15; DECISION #34
+Key concepts to study:
+  - Replacing a guessed numeric bound with an independent minimality check
+Interview Q/A this file supports:
+  - Q: How do you know the re-solve moved as few guests as possible?
+    A: The test independently tries clearing every accessible warm-side table of every combination of households, re-seats them wherever they legally fit, and asks the validator. The cheapest option it finds costs exactly what the re-solve chose (6 guests). Even ignoring re-seating, no option moves fewer than 5, so the spec's original "≤ 4" guess was impossible.
+
+---
