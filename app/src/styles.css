@@ -1,0 +1,76 @@
+/* Mehfil app styles. Design language = landing/ (Krupa's UI reference, DECISION #48): its tokens.css values are ported
+   here into Tailwind v4's @theme, so `bg-paper`, `text-ink`, `font-display`, `border-rule` etc. are the landing's colours.
+   Keep names identical to landing/tokens.css so the two stay comparable. */
+@import "tailwindcss";
+
+@theme {
+  --color-paper: oklch(18% 0.045 278);
+  --color-paper-2: oklch(22.5% 0.055 280);
+  --color-paper-3: oklch(28% 0.065 284);
+  --color-ink: oklch(95% 0.022 85);
+  --color-ink-2: oklch(86% 0.03 82);
+  --color-muted: oklch(72% 0.035 285);
+  --color-rule: oklch(34% 0.06 284);
+  --color-accent: oklch(81% 0.13 82);
+  --color-accent-2: oklch(87% 0.11 86);
+  --color-accent-ink: oklch(18% 0.045 278);
+  --color-focus: oklch(87% 0.11 86);
+  --color-gold-text: oklch(84% 0.12 84);
+  --color-gold-line: oklch(78% 0.13 80);
+  --color-gold-deep: oklch(64% 0.13 70);
+  --color-night-top: oklch(14% 0.05 275);
+  --color-marble: oklch(20% 0.04 280);
+  --color-marble-line: oklch(78% 0.13 80 / 0.16);
+  --color-glow: oklch(84% 0.14 78 / 0.55);
+  --color-glow-soft: oklch(80% 0.15 70 / 0.18);
+  --color-cold: oklch(70% 0.08 240 / 0.35);
+  --color-flame-2: oklch(72% 0.19 50);
+  --color-marigold: oklch(74% 0.17 62);
+  --color-rani: oklch(62% 0.21 355);
+  --color-peacock: oklch(50% 0.14 245);
+  --color-seat-guest: oklch(93% 0.02 85);
+  --color-seat-elder: oklch(80% 0.14 80);
+  --color-seat-wheel: oklch(70% 0.12 200);
+  --color-seat-feud: oklch(66% 0.2 355);
+  --color-seat-moved: oklch(74% 0.17 62);
+  --color-seat-empty: oklch(36% 0.05 284);
+  --color-cloth: oklch(30% 0.06 284);
+  --color-cloth-warm: oklch(42% 0.09 60);
+  --color-cloth-draught: oklch(30% 0.05 250);
+  --color-cloth-rim: oklch(78% 0.13 80 / 0.55);
+  --color-error: oklch(72% 0.15 27);
+  --color-error-ink: oklch(74% 0.16 25);
+  --color-success: oklch(76% 0.13 150);
+
+  --font-display: "Cormorant Garamond", "Cormorant", Garamond, Georgia, serif;
+  --font-body: "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
+
+  --radius-card: 14px;
+  --shadow-card: 0 18px 44px oklch(8% 0.04 275 / 0.5);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@layer base {
+  html { color-scheme: dark; background: var(--color-paper); color: var(--color-ink); font-family: var(--font-body); }
+  body { min-height: 100svh; margin: 0; -webkit-font-smoothing: antialiased; }
+  h1, h2, h3 { font-family: var(--font-display); font-weight: 600; letter-spacing: -0.01em; line-height: 1.1; }
+  :focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; }
+  ::selection { background: var(--color-accent); color: var(--color-accent-ink); }
+}
+
+/* The hall's chairs: same geometry as landing/site.css .seatcell__ring (a chair at angle --a on a ring of radius --r). */
+@layer components {
+  .seat {
+    position: absolute; left: 50%; top: 50%;
+    width: var(--sw, 15cqi); height: 12cqi; translate: -50% -50%; border-radius: 3px;
+    transform: rotate(var(--a)) translateY(-42cqi);
+    background: var(--c, var(--color-seat-empty));
+    transition: background-color 420ms var(--ease-out);
+  }
+  .seat--wide { --sw: 27cqi; }
+  .seat--guest { --c: var(--color-seat-guest); }
+  .seat--elder { --c: var(--color-seat-elder); }
+  .seat--wheel { --c: var(--color-seat-wheel); }
+  .seat--feud { --c: var(--color-seat-feud); }
+  .seat--moved { --c: var(--color-seat-moved); }
+}
