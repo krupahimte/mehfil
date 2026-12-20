@@ -11,7 +11,8 @@ import type { Assignment, Guest, Move, SoftBreakdown, VenueTable } from './seati
 import { tableNames } from './tables.js';
 
 export type PlanStatus = 'DRAFT' | 'APPROVED';
-export type PlanSource = 'SOLVE' | 'RSVP_LATE' | 'APPROVE';
+/** CREATE: the empty APPROVED v000001 a new wedding starts with (#50), so rsvp-late can add its first households. */
+export type PlanSource = 'SOLVE' | 'RSVP_LATE' | 'APPROVE' | 'CREATE';
 
 export interface PlanItem {
   weddingId: string;
@@ -115,6 +116,18 @@ export async function putApprovedPlan(item: PlanItem, guestUpserts: readonly Gue
     if (e instanceof TransactionCanceledException && e.CancellationReasons?.[0]?.Code === 'ConditionalCheckFailed') throw versionConflict(item.planVersion);
     throw e;
   }
+}
+
+/** Every version of a wedding, oldest first, without the big fields (for the History list and the newest draft). */
+export async function listVersions(weddingId: string): Promise<Pick<PlanItem, 'planVersion' | 'status' | 'source' | 'createdAt' | 'createdBy' | 'basedOnVersion'>[]> {
+  return queryAll({
+    TableName: tableNames().seatingPlans,
+    KeyConditionExpression: 'weddingId = :w',
+    ExpressionAttributeNames: { '#s': 'status', '#src': 'source' },
+    ExpressionAttributeValues: { ':w': weddingId },
+    ProjectionExpression: 'planVersion, #s, #src, createdAt, createdBy, basedOnVersion',
+    ConsistentRead: true,
+  });
 }
 
 export interface WeddingSnapshot {

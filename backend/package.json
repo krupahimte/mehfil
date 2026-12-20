@@ -10,11 +10,14 @@
     "db:init": "tsx src/scripts/createTables.ts",
     "seed": "tsx src/scripts/seed.ts",
     "invoke": "tsx src/harness.ts",
+    "dev": "tsx src/devServer.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@aws-sdk/client-cognito-identity-provider": "^3.1194.0",
     "@aws-sdk/client-dynamodb": "^3.1194.0",
+    "@aws-sdk/client-secrets-manager": "^3.1194.0",
     "@aws-sdk/lib-dynamodb": "^3.1194.0"
   },
   "devDependencies": {

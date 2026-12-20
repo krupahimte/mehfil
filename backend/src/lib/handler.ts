@@ -8,21 +8,29 @@ export interface SeatingContext {
   userSub: string;
   weddingId: string;
   role: string;
+  weddingName: string | null;
   body: JsonObject;
 }
 
-export function seatingHandler(name: string, fn: (ctx: SeatingContext) => Promise<ApiResult>) {
+/** Error boundary shared by every route: HttpError → its status; anything else → logged 500 with no detail leaked. */
+export function apiHandler(name: string, fn: (event: ApiEvent) => Promise<ApiResult>) {
   return async (event: ApiEvent): Promise<ApiResult> => {
     try {
-      const userSub = callerSub(event);
-      const body = parseBody(event);
-      const weddingId = requireId(body, 'weddingId');
-      const role = await requireMembership(userSub, weddingId);
-      return await fn({ userSub, weddingId, role, body });
+      return await fn(event);
     } catch (e) {
       if (e instanceof HttpError) return errorResult(e);
       console.error(JSON.stringify({ level: 'error', handler: name, message: e instanceof Error ? e.message : String(e), stack: e instanceof Error ? e.stack : undefined }));
       return json(500, { error: { code: 'INTERNAL', message: 'Internal error' } });
     }
   };
+}
+
+export function seatingHandler(name: string, fn: (ctx: SeatingContext) => Promise<ApiResult>) {
+  return apiHandler(name, async (event) => {
+    const userSub = callerSub(event);
+    const body = parseBody(event);
+    const weddingId = requireId(body, 'weddingId');
+    const { role, weddingName } = await requireMembership(userSub, weddingId);
+    return fn({ userSub, weddingId, role, weddingName, body });
+  });
 }

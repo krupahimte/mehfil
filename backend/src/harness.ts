@@ -1,6 +1,6 @@
 // Local harness (no SAM CLI): invoke a handler with the same HTTP API v2 event API Gateway would send (DECISION #36).
 //
-//   npm run invoke -- <solve|validate|rsvp-late> --sub <userSub> [--body '<json>' | --body-file <path>] [--full]
+//   npm run invoke -- <solve|validate|rsvp-late|state|wedding> --sub <userSub> [--body '<json>' | --body-file <path>] [--full]
 //   Helpers (harness-side only, to save copy-pasting 400-entry assignments):
 //     --assignment-from <planVersion>   fill body.assignment from that stored plan (validate)
 //     --late-rsvp                       fill body.upsert with the Mehta household fixture (rsvp-late)
@@ -17,6 +17,8 @@ export const ROUTES = {
   solve: { path: '/seating/solve', module: './handlers/solve.js' },
   validate: { path: '/seating/validate', module: './handlers/validate.js' },
   'rsvp-late': { path: '/seating/rsvp-late', module: './handlers/rsvpLate.js' },
+  state: { path: '/seating/state', module: './handlers/state.js' },
+  wedding: { path: '/seating/wedding', module: './handlers/createWedding.js' },
 } as const;
 export type RouteName = keyof typeof ROUTES;
 
@@ -61,6 +63,7 @@ function summarise(x: unknown): unknown {
     if (k === 'assignment' && v && typeof v === 'object') out[k] = `{… ${Object.keys(v).length} guests …}`;
     else if (k === 'explanations' && v && typeof v === 'object') out[k] = `{… explanations for ${Object.keys(v).length} guests …}`;
     else if (k === 'overflow' && Array.isArray(v)) out[k] = `[… ${v.length} guests …]`;
+    else if ((k === 'tables' || k === 'guests') && Array.isArray(v)) out[k] = `[… ${v.length} ${k} …]`;
     else out[k] = summarise(v);
   }
   return out;
