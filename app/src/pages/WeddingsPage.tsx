@@ -1,5 +1,6 @@
 // /weddings — "Your weddings" (DECISION #63, gap "find it again"): every wedding you're a member of, so nobody has to
 // keep the /w/W-… link. POST /seating/weddings lists the caller's own memberships.
+import { SignOutButton } from '../components/SignOutButton';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { ApiError, api, type WeddingSummary } from '../lib/api';
@@ -23,9 +24,12 @@ export function WeddingsPage() {
         <Link to="/weddings" className="font-display text-2xl text-ink no-underline focus-visible:outline-2 focus-visible:outline-focus">
           Mehfil
         </Link>
-        <Link to="/new" className="rounded-full px-4 py-2 text-sm text-ink no-underline shadow-[inset_0_0_0_1.5px_var(--color-ink-2)] hover:shadow-[inset_0_0_0_1.5px_var(--color-gold-line)] focus-visible:outline-2 focus-visible:outline-focus">
-          Start a new wedding
-        </Link>
+        <div className="flex items-center gap-5">
+          <SignOutButton />
+          <Link to="/new" className="rounded-full px-4 py-2 text-sm text-ink no-underline shadow-[inset_0_0_0_1.5px_var(--color-ink-2)] hover:shadow-[inset_0_0_0_1.5px_var(--color-gold-line)] focus-visible:outline-2 focus-visible:outline-focus">
+            Start a new wedding
+          </Link>
+        </div>
       </header>
       <section className="max-w-[48rem] pt-10">
         <h1 className="text-[clamp(2.75rem,5vw+1rem,5.25rem)]">Your weddings.</h1>

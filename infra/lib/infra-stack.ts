@@ -94,16 +94,23 @@ export class InfraStack extends cdk.Stack {
     // No self sign-up in the submission: judges use the two demo accounts shown on the landing page.
     const userPool = new cognito.UserPool(this, 'UserPool', {
       userPoolName: 'mehfil-users',
-      selfSignUpEnabled: false,
+      // DECISION #65 G2: families make their own accounts. The username IS the email (lowercased by the app), so one
+      // field signs in both a family and the demo users (patil, mehta); Cognito emails the sign-up and reset codes.
+      selfSignUpEnabled: true,
       signInAliases: { username: true },
+      signInCaseSensitive: false,
+      autoVerify: { email: true },
+      standardAttributes: { email: { required: false, mutable: true } },
+      userVerification: { emailSubject: 'Your Mehfil code', emailBody: 'Your Mehfil code is {####}. Type it on the sign-up page to finish making your account.', emailStyle: cognito.VerificationEmailStyle.CODE },
       passwordPolicy: { minLength: 12, requireLowercase: true, requireUppercase: true, requireDigits: true, requireSymbols: false },
-      accountRecovery: cognito.AccountRecovery.NONE,
+      accountRecovery: cognito.AccountRecovery.EMAIL_ONLY, // "Forgot your password?" emails a code (#65 G2)
       removalPolicy: cdk.RemovalPolicy.DESTROY,
     });
     const userPoolClient = userPool.addClient('WebClient', {
       userPoolClientName: 'mehfil-web',
       generateSecret: false, // a browser app cannot keep a secret
       authFlows: { userSrp: true, userPassword: true },
+      preventUserExistenceErrors: true, // sign-in doesn't reveal whether an email has an account
     });
     const authorizer = new HttpUserPoolAuthorizer('CognitoAuthorizer', userPool, { userPoolClients: [userPoolClient] });
 

@@ -41,8 +41,14 @@ test('handlers run on Node 24 with the table names in their environment', () => 
   });
 });
 
-test('no self sign-up; demo password generated in Secrets Manager, not in the template', () => {
-  template.hasResourceProperties('AWS::Cognito::UserPool', { AdminCreateUserConfig: { AllowAdminCreateUserOnly: true } });
+test('families sign up by email with a code (#65 G2); demo password generated in Secrets Manager, not in the template', () => {
+  template.hasResourceProperties('AWS::Cognito::UserPool', {
+    AdminCreateUserConfig: { AllowAdminCreateUserOnly: false },
+    AutoVerifiedAttributes: ['email'],
+    UsernameConfiguration: { CaseSensitive: false },
+    AccountRecoverySetting: { RecoveryMechanisms: [{ Name: 'verified_email', Priority: 1 }] },
+  });
+  template.hasResourceProperties('AWS::Cognito::UserPoolClient', { GenerateSecret: false, PreventUserExistenceErrors: 'ENABLED' });
   template.hasResourceProperties('AWS::SecretsManager::Secret', { GenerateSecretString: Match.objectLike({ PasswordLength: 16 }) });
   template.hasResourceProperties('AWS::CloudFormation::CustomResource', { deployedAt: 'test' });
 });

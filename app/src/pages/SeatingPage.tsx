@@ -7,6 +7,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { Link, useParams } from 'react-router';
 import { AddGuide } from '../components/AddGuide';
+import { SignOutButton } from '../components/SignOutButton';
+import { ownWeddingPath } from '../lib/auth';
 import { Button } from '../components/Button';
 import { DetailPanel } from '../components/DetailPanel';
 import { DiffPanel } from '../components/DiffPanel';
@@ -56,9 +58,6 @@ const readDismissed = (w: string): string[] => {
   }
 };
 
-/** Where "Plan your own wedding" leads (#65): sign-up once it exists (G2), else the weddings list. */
-export const OWN_WEDDING_PATH = '/weddings';
-
 export function SeatingPage({ demo = false }: { demo?: boolean }) {
   const { weddingId: param = '' } = useParams();
   // #65 G1: /demo shows the Patil wedding read-only, with no account (POST /seating/demo).
@@ -106,6 +105,7 @@ export function SeatingPage({ demo = false }: { demo?: boolean }) {
               How to add guests
             </a>
           )}
+          {!demo && <SignOutButton />}
           <Link to="/new" className="rounded-full px-4 py-2 text-ink no-underline shadow-[inset_0_0_0_1.5px_var(--color-ink-2)] hover:shadow-[inset_0_0_0_1.5px_var(--color-gold-line)] focus-visible:outline-2 focus-visible:outline-focus">
             Start a new wedding
           </Link>
@@ -475,7 +475,7 @@ function Ready({ state: server, refresh, demo }: { state: WeddingState; refresh:
                     Undo my moves
                   </Button>
                 )}
-                <Link to={OWN_WEDDING_PATH} className="inline-flex h-12 items-center rounded-full bg-accent px-6 text-[0.95rem] font-semibold text-accent-ink no-underline hover:bg-accent-2 focus-visible:outline-2 focus-visible:outline-focus">
+                <Link to={ownWeddingPath()} className="inline-flex h-12 items-center rounded-full bg-accent px-6 text-[0.95rem] font-semibold text-accent-ink no-underline hover:bg-accent-2 focus-visible:outline-2 focus-visible:outline-focus">
                   Plan your own wedding
                 </Link>
               </>
@@ -547,7 +547,7 @@ function Ready({ state: server, refresh, demo }: { state: WeddingState; refresh:
         <section className="mt-10 rounded-[var(--radius-card)] bg-paper-2 p-6 shadow-[var(--shadow-card)] sm:p-8">
           <h2 className="text-[clamp(1.6rem,1vw+1.2rem,2.2rem)]">Seat your own wedding</h2>
           <p className="mt-2 max-w-[62ch] text-ink-2">Make an account, name your wedding, pick the size of your hall and paste your guest list from a spreadsheet. Mehfil seats everyone by your family’s rules, and every plan you approve is saved.</p>
-          <Link to={OWN_WEDDING_PATH} className="mt-5 inline-flex h-12 items-center rounded-full bg-accent px-6 text-[0.95rem] font-semibold text-accent-ink no-underline hover:bg-accent-2 focus-visible:outline-2 focus-visible:outline-focus">
+          <Link to={ownWeddingPath()} className="mt-5 inline-flex h-12 items-center rounded-full bg-accent px-6 text-[0.95rem] font-semibold text-accent-ink no-underline hover:bg-accent-2 focus-visible:outline-2 focus-visible:outline-focus">
             Plan your own wedding
           </Link>
         </section>
