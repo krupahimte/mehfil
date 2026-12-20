@@ -287,7 +287,7 @@ function Ready({ state: server, refresh }: { state: WeddingState; refresh: () =>
   }
 
   function saveEdit(before: Guest, after: Guest) {
-    const what = describeEdit(before, after, (id) => tableById.get(id)?.label ?? id);
+    const what = describeEdit(before, after, (id) => tableById.get(id)?.label ?? id, (hid) => guests.filter((g) => g.householdId === hid && g.rsvp !== 'DECLINED').map((g) => g.name));
     const feudsChanged = feudsOf(guests, before.guestId).join() !== [...after.incompatibleWith].sort().join();
     if (what.length === 0 && !feudsChanged) {
       setNote({ tone: 'info', title: `Nothing changed for ${before.name}.` });

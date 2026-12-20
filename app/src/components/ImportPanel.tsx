@@ -25,7 +25,7 @@ export function ImportPanel({ existing, busy, onImport }: Props) {
         Paste your guest list
       </h2>
       <p className="mt-2 max-w-[62ch] text-ink-2">
-        Copy the rows from Excel or Google Sheets, header row included, and paste them here. Only <strong className="font-semibold text-ink">Name</strong> is needed. People with the same Household sit together. Write yes in Grandparent, Warm, Wheelchair or Walker where it applies, and separate several names in “Keep apart from” with a semicolon.
+        Copy the rows from Excel or Google Sheets, header row included, and paste them here. Only <strong className="font-semibold text-ink">Name</strong> is needed. People with the same Household sit at one table: a family, or friends you want together. Write yes in Grandparent, Warm, Wheelchair or Walker where it applies, and separate several names in “Keep apart from” with a semicolon.
       </p>
       <details className="mt-3 text-sm text-ink-2">
         <summary className="cursor-pointer text-ink">See an example</summary>

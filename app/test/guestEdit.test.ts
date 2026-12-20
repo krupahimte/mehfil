@@ -30,5 +30,8 @@ describe('editing a guest', () => {
     const after: Guest = { ...before, age: 81, rsvp: 'PENDING', pinnedTableId: 'T03', needsWarmth: true };
     expect(describeEdit(before, after, (id) => `Table ${Number(id.slice(1))}`)).toEqual(['age 81', 'not sure yet', 'pinned to Table 3', 'warm seat']);
     expect(describeEdit(after, { ...after, pinnedTableId: undefined }, String)).toEqual(['no longer pinned']);
+    // "Seat with" (#63 3A): joining another group, then leaving it
+    expect(describeEdit(before, { ...before, householdId: 'HA' }, String, (h) => (h === 'HA' ? ['Guest A', 'Guest B'] : []))).toEqual(['seated with Guest A']);
+    expect(describeEdit({ ...before, householdId: 'HA' }, { ...before, householdId: 'HNEW' }, String, () => [])).toEqual(['seated on their own']);
   });
 });

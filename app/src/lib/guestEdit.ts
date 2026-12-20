@@ -29,8 +29,12 @@ export function feudsOf(stored: readonly Guest[], guestId: string): string[] {
 }
 
 /** Plain-words summary of what changed, for the confirmation line. */
-export function describeEdit(before: Guest, after: Guest, tableLabel: (id: string) => string): string[] {
+export function describeEdit(before: Guest, after: Guest, tableLabel: (id: string) => string, groupOf: (householdId: string) => string[] = () => []): string[] {
   const out: string[] = [];
+  if (before.householdId !== after.householdId) {
+    const others = groupOf(after.householdId).filter((n) => n !== after.name);
+    out.push(others.length ? `seated with ${others.join(', ')}` : 'seated on their own');
+  }
   if (before.name !== after.name) out.push(`name ${after.name}`);
   if ((before.age ?? null) !== (after.age ?? null)) out.push(after.age === undefined ? 'no age' : `age ${after.age}`);
   if (before.side !== after.side) out.push(`${after.side === 'BOTH' ? 'both sides' : after.side === 'BRIDE' ? 'bride’s side' : 'groom’s side'}`);

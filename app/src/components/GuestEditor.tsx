@@ -3,6 +3,7 @@
 // as few people as it can, approved like any other.
 import { useId, useMemo, useState } from 'react';
 import { feudsOf } from '../lib/guestEdit';
+import { newHouseholdId } from '../lib/ids';
 import type { Guest, Rsvp, Side, VenueTable } from '../lib/seating';
 import { Button } from './Button';
 
@@ -82,10 +83,14 @@ function EditForm({ guest, guests, tables, seat, label, blocked, busy, onCancel,
   const [walker, setWalker] = useState(guest.mobilityLimited);
   const [pin, setPin] = useState(guest.pinnedTableId ?? '');
   const [apart, setApart] = useState<string[]>(feudsOf(guests, guest.guestId));
+  // "Seat with" (#63 3A): joining someone's group = taking their householdId, so the household rule (H4) keeps them together.
+  const [hh, setHh] = useState(guest.householdId);
   const [error, setError] = useState<string | null>(null);
   const listId = useId();
   const nameOf = new Map(guests.map((g) => [g.guestId, g.name]));
   const household = guests.filter((g) => g.householdId === guest.householdId && g.guestId !== guest.guestId && g.rsvp !== 'DECLINED');
+  const group = guests.filter((g) => g.householdId === hh && g.guestId !== guest.guestId && g.rsvp !== 'DECLINED');
+  const seatWithId = useId();
 
   function save() {
     setError(null);
@@ -103,6 +108,7 @@ function EditForm({ guest, guests, tables, seat, label, blocked, busy, onCancel,
       ...(warm ? { needsWarmth: true } : {}),
       wheelchair: wc,
       mobilityLimited: walker && !wc,
+      householdId: hh,
       incompatibleWith: apart,
       ...(pin ? { pinnedTableId: pin } : {}),
     };
@@ -164,6 +170,40 @@ function EditForm({ guest, guests, tables, seat, label, blocked, busy, onCancel,
             {l}
           </label>
         ))}
+      </div>
+      <div className="grid max-w-[28rem] gap-1 text-sm text-ink-2">
+        <label htmlFor={`${seatWithId}-in`}>Seat with</label>
+        <datalist id={seatWithId}>
+          {guests
+            .filter((g) => g.householdId !== hh && g.guestId !== guest.guestId && g.rsvp !== 'DECLINED')
+            .map((g) => (
+              <option key={g.guestId} value={`${g.name} (${g.guestId})`} />
+            ))}
+        </datalist>
+        <input
+          id={`${seatWithId}-in`}
+          list={seatWithId}
+          placeholder="A friend or relative to sit beside"
+          autoComplete="off"
+          className={field}
+          onChange={(e) => {
+            const pick = /\(([A-Za-z0-9_-]+)\)$/.exec(e.target.value)?.[1];
+            const other = pick ? guests.find((g) => g.guestId === pick) : undefined;
+            if (other && other.guestId !== guest.guestId) {
+              setHh(other.householdId);
+              e.target.value = '';
+            }
+          }}
+        />
+        <p className="m-0 text-xs text-muted">
+          {group.length > 0 ? `Sits at one table with ${group.map((g) => g.name).join(', ')}.` : 'Sits in a group of their own.'}{' '}
+          {group.length > 0 && (
+            <button type="button" onClick={() => setHh(newHouseholdId())} className="cursor-pointer border-0 bg-transparent p-0 text-xs text-gold-text underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-focus">
+              Seat them on their own
+            </button>
+          )}
+        </p>
+        <span className="text-xs text-muted">Everyone in a group sits at the same table, like a household.</span>
       </div>
       <label className="grid max-w-[28rem] gap-1 text-sm text-ink-2">
         Pin to a table
