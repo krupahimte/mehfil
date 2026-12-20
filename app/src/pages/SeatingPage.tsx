@@ -20,7 +20,7 @@ import { cn } from '../lib/cn';
 import { refusalLines } from '../lib/refusal';
 import { checklist, tradeoffs, warmFacts } from '../lib/rules';
 import { type Assignment, type Guest, type GuestRef, type InfeasibilityReason, type SolveResult, type VenueTable, type Violation, validate } from '../lib/seating';
-import { seatsByTable } from '../lib/seats';
+import { seatsByTable, units } from '../lib/seats';
 import { mergedGuests, moveHousehold, validationRequest } from '../lib/working';
 
 type Load = { kind: 'loading' } | { kind: 'error'; error: ApiError } | { kind: 'ready'; state: WeddingState };
@@ -273,7 +273,13 @@ function Ready({ state: server, refresh }: { state: WeddingState; refresh: () =>
     const from = e.active.data.current?.from as string | undefined;
     const draggedGuestId = e.active.data.current?.guestId as string | undefined;
     const to = e.over?.data.current?.tableId as string | undefined;
-    if (!hid || !to || to === from || !working || !validation) return;
+    if (!hid || !to || !from) return;
+    tryMove(hid, from, to, draggedGuestId ?? '');
+  }
+
+  /** Drag and "Move to table" (#63) go through the same check: the validator decides, a refusal snaps back. */
+  function tryMove(hid: string, from: string, to: string, draggedGuestId: string) {
+    if (to === from || !working || !validation) return;
     const next = moveHousehold(working, guests, hid, to);
     const check = validate(request, next);
     const label = tableById.get(to)?.label ?? to;
@@ -283,7 +289,7 @@ function Ready({ state: server, refresh }: { state: WeddingState; refresh: () =>
       // sentences (#59), wherever the page is scrolled.
       setRefused(to);
       window.setTimeout(() => setRefused(null), 2400);
-      const lines = refusalLines({ tables: state.tables, guests, before: working, violations: check.hardViolations, existing: validation.hardViolations, draggedGuestId: draggedGuestId ?? '', householdId: hid, to });
+      const lines = refusalLines({ tables: state.tables, guests, before: working, violations: check.hardViolations, existing: validation.hardViolations, draggedGuestId, householdId: hid, to });
       setToast((t) => ({ key: (t?.key ?? 0) + 1, lines }));
       return;
     }
@@ -305,6 +311,19 @@ function Ready({ state: server, refresh }: { state: WeddingState; refresh: () =>
   const selectedTable = selected ? tableById.get(selected) : undefined;
   const seatedHere = selected && shown ? (seatsByTable(shown, showingBefore ? state.guests : guests, state.tables).get(selected) ?? []) : [];
   const show = useMemo(() => showFor(view, moved), [view, moved]);
+  // Free seat units per table in the plan on screen, for the "Move to table" list (#63).
+  const freeSeats = useMemo(() => {
+    const byTable = shown ? seatsByTable(shown, showingBefore ? state.guests : guests, state.tables) : new Map<string, Guest[]>();
+    return new Map(state.tables.map((t) => [t.tableId, t.seatUnits - (byTable.get(t.tableId) ?? []).reduce((n, g) => n + units(g), 0)]));
+  }, [shown, showingBefore, state.guests, guests, state.tables]);
+
+  /** On a phone the side panel sits under the hall: bring it into view, or the tap seems to do nothing (#63). */
+  function selectTable(id: string) {
+    setSelected(id);
+    if (window.matchMedia('(max-width: 1023px)').matches) {
+      requestAnimationFrame(() => document.getElementById('table-head')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }));
+    }
+  }
   const blocked = state.approved ? null : 'Approve a seating plan first: new households are seated around the approved plan.';
 
   const traded = hasPlan && working ? tradeoffs(state.tables, guests, working) : null;
@@ -400,15 +419,15 @@ function Ready({ state: server, refresh }: { state: WeddingState; refresh: () =>
               </p>
             </div>
           )}
-          <Hall tables={state.tables} guests={showingBefore ? state.guests : guests} assignment={hasPlan ? shown : undefined} selectedTable={selected} onSelectTable={setSelected} moved={moved} refused={refused} show={show} draggable={hasPlan && busy === null && !showingBefore} glide={lateDraft !== null} />
+          <Hall tables={state.tables} guests={showingBefore ? state.guests : guests} assignment={hasPlan ? shown : undefined} selectedTable={selected} onSelectTable={selectTable} moved={moved} refused={refused} show={show} draggable={hasPlan && busy === null && !showingBefore} glide={lateDraft !== null} />
           <div className="mt-4">
             <HallLegend />
           </div>
         </section>
 
-        <aside className="grid content-start gap-6">
+        <aside className="grid min-w-0 content-start gap-6">
           {selectedTable ? (
-            <DetailPanel table={selectedTable} people={seatedHere} explanations={lastForPlan?.explanations ?? null} handMoved={handMoved} draggable={hasPlan && busy === null} />
+            <DetailPanel table={selectedTable} people={seatedHere} explanations={lastForPlan?.explanations ?? null} handMoved={handMoved} draggable={hasPlan && busy === null && !showingBefore} tables={state.tables} free={freeSeats} onMove={tryMove} />
           ) : (
             <p className="rounded-[var(--radius-card)] bg-paper-2 p-6 text-ink-2 shadow-[var(--shadow-card)]">{hasPlan ? 'Pick a table to see who sits there and why. Drag a chair to move that household.' : 'Seat the guests, then pick a table to see who sits there and why.'}</p>
           )}
@@ -447,10 +466,10 @@ function ViewSwitch({ view, onChange, showMoved }: { view: View; onChange: (v: V
     ...(showMoved ? ([['moved', 'Moved']] as [View, string][]) : []),
   ];
   return (
-    <fieldset className="m-0 flex rounded-full border-0 bg-paper-2 p-1 shadow-[inset_0_0_0_1px_var(--color-rule)]">
+    <fieldset className="m-0 flex max-w-full min-w-0 overflow-x-auto rounded-full border-0 bg-paper-2 p-1 shadow-[inset_0_0_0_1px_var(--color-rule)]">
       <legend className="sr-only">Show</legend>
       {opts.map(([v, label]) => (
-        <label key={v} className={cn('cursor-pointer rounded-full px-4 py-2 text-sm transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-focus', view === v ? 'bg-ink text-paper' : 'text-ink-2 hover:text-ink')}>
+        <label key={v} className={cn('shrink-0 cursor-pointer whitespace-nowrap rounded-full px-3 py-2 text-sm sm:px-4 transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-focus', view === v ? 'bg-ink text-paper' : 'text-ink-2 hover:text-ink')}>
           <input type="radio" name="view" value={v} checked={view === v} onChange={() => onChange(v)} className="sr-only" />
           {label}
         </label>

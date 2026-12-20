@@ -104,6 +104,8 @@ function TableCell({ table: t, people, planned, selected, refused, dim, moved, d
         aria-pressed={selected}
         className={cn(
           'relative grid aspect-square w-[62%] cursor-pointer place-items-center rounded-full border-0 p-0 text-[clamp(0.65rem,2.2cqi+0.4rem,0.95rem)] font-semibold text-ink-2',
+          // On a touchscreen the whole tile is the tap target (#63), not just the cloth: ~45 px on a 375 px phone.
+          "pointer-coarse:before:absolute pointer-coarse:before:-inset-[30%] pointer-coarse:before:rounded-full pointer-coarse:before:content-['']",
           'bg-[radial-gradient(circle_at_40%_35%,var(--color-paper-3),var(--color-cloth))] shadow-[inset_0_0_0_2px_var(--color-cloth-rim)] transition-shadow duration-200 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus',
           t.zone === 'WARM' && 'bg-[radial-gradient(circle_at_40%_35%,var(--color-cloth-warm),var(--color-cloth))]',
           t.zone === 'DRAUGHT' && 'bg-none bg-cloth-draught',
@@ -135,7 +137,9 @@ function ChairEl({ chair: c, tableId, moved, draggable, glide }: { chair: Chair;
         'seat',
         c.wide && 'seat--wide',
         g && `seat--${moved ? 'moved' : seatKind(g)}`,
-        g && draggable ? 'pointer-events-auto cursor-grab touch-none hover:shadow-[0_0_0_2px_var(--color-focus)]' : 'pointer-events-none',
+        // A 6 px chair can't be picked up with a finger: on a touchscreen taps go to the table, and households move
+        // with "Move to table" in the side panel (#63).
+        g && draggable ? 'pointer-events-auto cursor-grab touch-none hover:shadow-[0_0_0_2px_var(--color-focus)] pointer-coarse:pointer-events-none' : 'pointer-events-none',
         isDragging && 'opacity-40',
       )}
       style={{ ['--a' as string]: `${c.angle}deg`, ...(glide && moved && g ? { viewTransitionName: `seat-${g.guestId.replace(/[^A-Za-z0-9_-]/g, '_')}` } : {}) }}
