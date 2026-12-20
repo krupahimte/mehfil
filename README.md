@@ -18,7 +18,7 @@ This is what the submission ships. ("Hero 1", the wider wedding orchestration, i
 - **Honest about trade-offs.** 80 warm seats, 96 guests who need warmth. The plan says exactly who didn't get a warm seat and why. Nobody who needs warmth is ever seated by the door.
 - **Minimal re-seating.** When the 5-person Mehta family RSVPs late (one in a wheelchair), the re-solve moves **6** already-seated guests, each with a stated reason. A fresh solve would have moved **232**.
 - **Hand edits, checked live.** Drag a household to another table and the rules are re-checked instantly in the browser. A move that breaks a rule turns red, names the rule (for example *"H3: Ramesh Verma and Suresh Verma can't share a table"*) and snaps back.
-- **Real families, not just the demo.** "Start a new wedding" gives you an empty 42-table hall. You add guests a household at a time: age, grandparent, warm seat, wheelchair, walker, and who to keep them apart from. You approve each batch.
+- **Real families, not just the demo.** "Start a new wedding" gives you an empty hall: Small (30 tables), Medium (42, the demo's hall), Large (60), Grand (80), or a custom hall of 10–100 tables with 6–16 seats each. You add guests a household at a time: age, grandparent, warm seat, wheelchair, walker, and who to keep them apart from. You approve each batch.
 
 ### The rules
 | Hard rules (never broken) | Soft rules (scored, lower is better) |
@@ -51,7 +51,7 @@ Full specification: [`docs/SEATING_SOLVER_SPEC.md`](docs/SEATING_SOLVER_SPEC.md)
 | Package | Tests | Runs against |
 |---|---|---|
 | `shared/seating` (solver + validator) | **87** passing | Vitest |
-| `backend` (handlers) | **39** passing | Vitest on DynamoDB Local; never skipped. If DynamoDB Local is down, the run fails instead of skipping. |
+| `backend` (handlers + hall sizes) | **55** passing | Vitest on DynamoDB Local; never skipped. If DynamoDB Local is down, the run fails instead of skipping. The hall tests solve a real guest list in every hall size, from 10 tables of 6 to 100 tables of 16, with 0 broken rules. |
 | `app` (bundle guard + rule checklist) | **13** passing | Builds the production bundle and fails if solver code reaches the browser; checks the checklist's names, tables and counts against the plan |
 | `infra` (CDK template) | **5** passing | Jest on the synthesized CloudFormation template |
 
@@ -117,7 +117,7 @@ Tests: `npm test` in `shared/seating`, `backend` (DynamoDB Local must be running
 - **Locally there is no sign-in.** The dev server runs every request as one fixed demo user, and it refuses to start unless the database is local. JWT signatures are checked only in AWS, by API Gateway, before a Lambda runs.
 - **The app does not sign in to Cognito yet.** The Amplify sign-in screen and the bearer token on API calls are the remaining Phase D app work. Until then the deployed API answers `401`.
 - **Roles are stored but not enforced:** any member of a wedding can approve.
-- **One hall for every wedding.** A new wedding gets the standard 42-table hall; there is no venue editor.
+- **Every table in a hall is the same size.** You pick the number of tables and seats per table; the front row is warm, the back row draughty and the aisle tables step-free. Mixed table sizes and editing single tables are Phase 2.
 - **"Set draft aside" is remembered per browser.** Rejecting writes nothing to the server, by design, so another browser still shows the draft.
 - **New weddings are rate-limited only by API throttling;** there is no per-user cap yet.
 - **Explanations are not stored.** They come back with each solve but are not saved with the plan, so they don't appear after a reload.

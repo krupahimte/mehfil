@@ -85,6 +85,46 @@ describe('POST /seating/wedding', () => {
     expect((await plans(W)).map((p) => `${p.planVersion}:${p.status}:${p.source}`)).toEqual(['000001:APPROVED:CREATE', '000002:DRAFT:RSVP_LATE', '000003:APPROVED:APPROVE']);
   });
 
+  it('hall size (#57): a 100-table hall of 16 (past the 100-item transaction limit) is created whole', async () => {
+    const r = await call('wedding', OWNER, { name: 'Grand hall', tableCount: 100, seatsPerTable: 16 });
+    expect(r.status).toBe(201);
+    expect(r.body).toMatchObject({ tables: 100, seatsPerTable: 16 });
+    const s = await call('state', OWNER, { weddingId: r.body.weddingId });
+    expect(s.status).toBe(200);
+    expect(s.body.tables).toHaveLength(100);
+    expect(s.body.tables.every((t: { seatUnits: number }) => t.seatUnits === 16)).toBe(true);
+    expect(s.body.tables.find((t: { label: string }) => t.label === 'Table 1')).toMatchObject({ zone: 'WARM', accessible: true });
+    expect(s.body.approved).toMatchObject({ planVersion: '000001', status: 'APPROVED' });
+  });
+
+  it('hall size (#57): households are seated in a generated hall (Small, 30/10), every rule met', async () => {
+    const W = (await call('wedding', OWNER, { tableCount: 30, seatsPerTable: 10 })).body.weddingId as string;
+    expect((await call('state', OWNER, { weddingId: W })).body.tables).toHaveLength(30);
+    const d = await call('rsvp-late', OWNER, { weddingId: W, upsert: [...joshis, ...raos] });
+    expect(d.status).toBe(201);
+    expect(d.body.validation.hardViolations).toEqual([]);
+    const a = await call('validate', OWNER, { weddingId: W, planVersion: d.body.planVersion, assignment: d.body.result.assignment, approve: true });
+    expect(a.status).toBe(201);
+  });
+
+  it('hall size (#57): only one of the two, or out of range, or not a whole number → 400', async () => {
+    const bad = [
+      { tableCount: 42 },
+      { seatsPerTable: 10 },
+      { tableCount: 9, seatsPerTable: 10 },
+      { tableCount: 101, seatsPerTable: 10 },
+      { tableCount: 42, seatsPerTable: 5 },
+      { tableCount: 42, seatsPerTable: 17 },
+      { tableCount: 42.5, seatsPerTable: 10 },
+      { tableCount: '42', seatsPerTable: 10 },
+    ];
+    for (const body of bad) {
+      const r = await call('wedding', OWNER, body);
+      expect(r.status, JSON.stringify(body)).toBe(400);
+      expect(r.body.error.code).toBe('BAD_REQUEST');
+    }
+  });
+
   it('the next household is added to the approved plan without moving anyone already seated', async () => {
     const W = (await call('wedding', OWNER, {})).body.weddingId as string;
     const d1 = await call('rsvp-late', OWNER, { weddingId: W, upsert: joshis });

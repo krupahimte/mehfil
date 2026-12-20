@@ -105,5 +105,6 @@ export const api = {
   approve: (weddingId: string, planVersion: string, assignment: Assignment) =>
     post<ApproveResponse>('/seating/validate', { weddingId, planVersion, assignment, approve: true }),
   rsvpLate: (weddingId: string, upsert: Guest[]) => post<RsvpLateResponse>('/seating/rsvp-late', { weddingId, upsert }),
-  createWedding: (name?: string) => post<{ weddingId: string; weddingName: string; planVersion: string }>('/seating/wedding', { name }),
+  createWedding: (name: string | undefined, hall: { tableCount: number; seatsPerTable: number }) =>
+    post<{ weddingId: string; weddingName: string; planVersion: string; tables: number; seatsPerTable: number }>('/seating/wedding', { name, ...hall }),
 };
