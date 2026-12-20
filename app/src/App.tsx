@@ -6,6 +6,9 @@ import { SeatingPage } from './pages/SeatingPage';
 
 export const DEMO_WEDDING = 'W-DEMO';
 
+/** DECISION #62: the same line as the landing footers; the count is a fresh run of all four suites (87 + 55 + 27 + 5). */
+export const PROOF_LINE = 'Deterministic solver · independent validator · brute-force verified · 174 tests';
+
 export function App() {
   return (
     <BrowserRouter basename="/app">
@@ -15,6 +18,9 @@ export function App() {
         <Route path="/w/:weddingId" element={<SeatingPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      <footer className="mx-auto max-w-[1360px] border-t border-rule px-5 py-6 text-sm text-muted sm:px-10">
+        <p className="m-0">{PROOF_LINE}</p>
+      </footer>
     </BrowserRouter>
   );
 }

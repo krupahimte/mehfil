@@ -115,6 +115,10 @@ interface LastRun {
 
 function Ready({ state: server, refresh }: { state: WeddingState; refresh: () => Promise<WeddingState> }) {
   const w = server.weddingId;
+  // The tab names the wedding that is open (DECISION #62).
+  useEffect(() => {
+    document.title = `${server.weddingName ?? 'Your wedding'} · Mehfil`;
+  }, [server.weddingName]);
   const [dismissed, setDismissed] = useState<string[]>(() => readDismissed(w));
   const [last, setLast] = useState<LastRun | null>(null);
   const [edited, setEdited] = useState<Assignment | null>(null);

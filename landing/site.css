@@ -172,6 +172,7 @@
 .footer__grid { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 6fr); gap: var(--gap-columns); align-items: start; }
 .footer .wordmark { font-size: var(--text-3xl); }
 .footer__colophon { margin-top: var(--space-md); max-width: 46ch; color: var(--color-ink-2); }
+.footer__proof { margin-top: var(--space-sm); font-size: var(--text-sm); color: var(--color-muted); } /* DECISION #62 */
 .footer__links { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-xs) var(--space-lg); margin: 0; padding: 0; list-style: none; }
 .footer__links a { display: inline-flex; min-height: 44px; align-items: center; color: var(--color-ink-2); text-decoration: none; }
 .footer__links a:hover { color: var(--color-ink); text-decoration: underline; text-decoration-color: var(--color-accent); }

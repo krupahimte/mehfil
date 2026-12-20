@@ -1,7 +1,7 @@
 // /new — "Start a new wedding" (DECISION #50.1): name it, pick the size of the hall (#57: four presets or Custom
 // sliders), and POST /seating/wedding makes an empty wedding you own. A form (not an automatic create on page load), so
 // a stray link visit creates nothing. The server checks the sizes again (backend/src/lib/venue.ts HALL_LIMITS).
-import { useId, useState, type FormEvent } from 'react';
+import { useEffect, useId, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { Button } from '../components/Button';
 import { ApiError, api } from '../lib/api';
@@ -25,6 +25,9 @@ const PRESETS: { id: string; name: string; hall: Hall; note: string }[] = [
 const seats = (h: Hall) => h.tableCount * h.seatsPerTable;
 
 export function NewWeddingPage() {
+  useEffect(() => {
+    document.title = 'New wedding · Mehfil'; // DECISION #62
+  }, []);
   const navigate = useNavigate();
   const [name, setName] = useState('');
   const [choice, setChoice] = useState('medium');
