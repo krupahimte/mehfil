@@ -2,6 +2,7 @@
 // wedding the caller is a member of; /new starts a new one. All under /app (DECISION #52).
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
 import { NewWeddingPage } from './pages/NewWeddingPage';
+import { PrintPage } from './pages/PrintPage';
 import { SeatingPage } from './pages/SeatingPage';
 
 export const DEMO_WEDDING = 'W-DEMO';
@@ -16,9 +17,10 @@ export function App() {
         <Route path="/" element={<Navigate to={`/w/${DEMO_WEDDING}`} replace />} />
         <Route path="/new" element={<NewWeddingPage />} />
         <Route path="/w/:weddingId" element={<SeatingPage />} />
+        <Route path="/w/:weddingId/print" element={<PrintPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
-      <footer className="mx-auto max-w-[1360px] border-t border-rule px-5 py-6 text-sm text-muted sm:px-10">
+      <footer className="mx-auto max-w-[1360px] border-t border-rule px-5 py-6 text-sm text-muted sm:px-10 print:hidden">
         <p className="m-0">{PROOF_LINE}</p>
       </footer>
     </BrowserRouter>

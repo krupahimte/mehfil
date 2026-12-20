@@ -394,6 +394,12 @@ function Ready({ state: server, refresh }: { state: WeddingState; refresh: () =>
                 {busy === 'solve' ? 'Seating…' : hasPlan ? 'Seat everyone from scratch' : `Seat ${confirmed.length} guests`}
               </Button>
             )}
+            {state.approved && Object.keys(state.approved.assignment).length > 0 && (
+              // The approved plan for the venue (#63): print / PDF / CSV.
+              <Link to={`/w/${w}/print`} className="inline-flex h-12 items-center rounded-full px-6 text-[0.95rem] font-semibold text-ink no-underline shadow-[inset_0_0_0_1.5px_var(--color-ink-2)] hover:shadow-[inset_0_0_0_1.5px_var(--color-gold-line)] focus-visible:outline-2 focus-visible:outline-focus">
+                Print the approved plan
+              </Link>
+            )}
           </div>
         </div>
         <div className="mt-5 empty:hidden" aria-live="polite">
