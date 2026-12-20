@@ -91,3 +91,15 @@ export function refusalLines(input: RefusalInput): string[] {
   if (more > 0) lines.push(`And ${more} more ${more === 1 ? 'reason' : 'reasons'}.`);
   return lines;
 }
+
+/**
+ * The solver's infeasibility messages name households by id ("household H-6k97eefd is pinned…"); the family knows
+ * them by surname. Replace each known household id with "the Bose household" (#63). Unknown ids are left as they are.
+ */
+export function infeasibleLines(details: readonly { message: string }[] | undefined, known: readonly Guest[]): string[] {
+  const surname = new Map<string, string>();
+  for (const g of known) if (!surname.has(g.householdId)) surname.set(g.householdId, g.name.split(' ').slice(-1)[0] ?? g.name);
+  return (details ?? []).map((d) =>
+    d.message.replace(/\b[Hh]ousehold ([A-Za-z0-9_-]+)/g, (whole, id: string) => (surname.has(id) ? `the ${surname.get(id)} household` : whole)).replace(/^the /, 'The '),
+  );
+}

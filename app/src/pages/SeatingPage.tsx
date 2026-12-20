@@ -11,6 +11,7 @@ import { DetailPanel } from '../components/DetailPanel';
 import { DiffPanel } from '../components/DiffPanel';
 import { Hall, HallLegend } from '../components/Hall';
 import { HouseholdForm } from '../components/HouseholdForm';
+import { GuestEditor } from '../components/GuestEditor';
 import { ImportPanel } from '../components/ImportPanel';
 import { Notice, type NoticeTone } from '../components/Notice';
 import { RulePanel } from '../components/RulePanel';
@@ -18,7 +19,8 @@ import { Toast } from '../components/Toast';
 import { TradeoffCard } from '../components/TradeoffCard';
 import { ApiError, api, type WeddingState } from '../lib/api';
 import { cn } from '../lib/cn';
-import { refusalLines } from '../lib/refusal';
+import { describeEdit, editChanges, feudsOf } from '../lib/guestEdit';
+import { infeasibleLines, refusalLines } from '../lib/refusal';
 import { checklist, tradeoffs, warmFacts } from '../lib/rules';
 import { type Assignment, type Guest, type GuestRef, type InfeasibilityReason, type SolveResult, type VenueTable, type Violation, validate } from '../lib/seating';
 import { seatsByTable, units } from '../lib/seats';
@@ -128,7 +130,8 @@ function Ready({ state: server, refresh }: { state: WeddingState; refresh: () =>
   // The trade-off card after Solve (DECISION #58), and whether "See details" opened the side panel's list.
   const [card, setCard] = useState(false);
   const [warmOpen, setWarmOpen] = useState(false);
-  const [busy, setBusy] = useState<'solve' | 'approve' | 'add' | 'import' | null>(null);
+  const [busy, setBusy] = useState<'solve' | 'approve' | 'add' | 'import' | 'edit' | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [refused, setRefused] = useState<string | null>(null);
   // The snap-back toast (DECISION #59); `key` restarts its timer when another drag is refused.
   const [toast, setToast] = useState<{ key: number; lines: string[] } | null>(null);
@@ -202,7 +205,7 @@ function Ready({ state: server, refresh }: { state: WeddingState; refresh: () =>
       setNote({ tone: 'ok', title: `Draft plan ${num(r.planVersion)}: ${Object.keys(r.result.assignment ?? {}).length} guests seated, ${r.validation.hardViolations.length} rules broken.`, lines: [`Solved in ${Math.round(r.result.stats.ms)} ms. Look it over, move households if you like, then approve it.`] });
     } catch (e) {
       const err = asApiError(e);
-      if (err.code === 'INFEASIBLE') setNote({ tone: 'error', title: 'These guests can’t all be seated by the rules.', lines: ((err.details as InfeasibilityReason[] | undefined) ?? []).map((d) => d.message) });
+      if (err.code === 'INFEASIBLE') setNote({ tone: 'error', title: 'These guests can’t all be seated by the rules.', lines: infeasibleLines(err.details as InfeasibilityReason[] | undefined, guests) });
       else fail('Solve didn’t work.', e);
     } finally {
       setBusy(null);
@@ -253,11 +256,52 @@ function Ready({ state: server, refresh }: { state: WeddingState; refresh: () =>
       setNote({ tone: 'ok', title: `Draft plan ${num(r.planVersion)}: ${add.length} ${add.length === 1 ? 'guest' : 'guests'} seated.`, lines: [`${m?.moved ?? 0} already-seated ${m?.moved === 1 ? 'guest moves' : 'guests move'}. Approve to add them to the guest list, or set the draft aside.`] });
     } catch (e) {
       const err = asApiError(e);
-      if (err.code === 'INFEASIBLE') setNote({ tone: 'error', title: 'There’s no room for them by the rules.', lines: ((err.details as InfeasibilityReason[] | undefined) ?? []).map((d) => d.message) });
+      if (err.code === 'INFEASIBLE') setNote({ tone: 'error', title: 'There’s no room for them by the rules.', lines: infeasibleLines(err.details as InfeasibilityReason[] | undefined, [...guests, ...add]) });
       else fail('The households were not added.', e);
     } finally {
       setBusy(null);
     }
+  }
+
+  /** Gap "edit" (#63): a changed or removed guest becomes a late-RSVP draft, approved like any other. */
+  async function editGuest(upsert: Guest[], decline: string[], title: string) {
+    setBusy('edit');
+    setNote(null);
+    try {
+      const r = await api.rsvpLate(w, upsert, decline);
+      setLast({ planVersion: r.planVersion, result: r.result });
+      setEdited(null);
+      setEditingId(null);
+      await refresh();
+      const m = r.result.movement;
+      setNote({ tone: 'ok', title: `Draft plan ${num(r.planVersion)}: ${title}`, lines: [`${m?.moved ?? 0} already-seated ${m?.moved === 1 ? 'guest moves' : 'guests move'}. Approve to keep it, or set the draft aside.`] });
+      window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    } catch (e) {
+      const err = asApiError(e);
+      if (err.code === 'INFEASIBLE') setNote({ tone: 'error', title: 'That change can’t be seated by the rules.', lines: infeasibleLines(err.details as InfeasibilityReason[] | undefined, guests) });
+      else fail('The change was not made.', e);
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  function saveEdit(before: Guest, after: Guest) {
+    const what = describeEdit(before, after, (id) => tableById.get(id)?.label ?? id);
+    const feudsChanged = feudsOf(guests, before.guestId).join() !== [...after.incompatibleWith].sort().join();
+    if (what.length === 0 && !feudsChanged) {
+      setNote({ tone: 'info', title: `Nothing changed for ${before.name}.` });
+      return;
+    }
+    void editGuest(editChanges(guests, before, after), [], `${after.name}: ${[...what, ...(feudsChanged ? ['who they’re kept apart from'] : [])].join(', ')}.`);
+  }
+
+  function editFromPanel(guestId: string) {
+    setEditingId(guestId);
+    requestAnimationFrame(() => {
+      const el = document.getElementById('guest-editor');
+      el?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+      el?.focus({ preventScroll: true });
+    });
   }
 
   /** DECISION #64: store the pasted list in one call, then seat everyone as a draft to approve. */
@@ -330,6 +374,7 @@ function Ready({ state: server, refresh }: { state: WeddingState; refresh: () =>
   const selectedTable = selected ? tableById.get(selected) : undefined;
   const seatedHere = selected && shown ? (seatsByTable(shown, showingBefore ? state.guests : guests, state.tables).get(selected) ?? []) : [];
   const show = useMemo(() => showFor(view, moved), [view, moved]);
+  const seatOf = useMemo(() => new Map(Object.entries(shown ?? {})), [shown]);
   // Free seat units per table in the plan on screen, for the "Move to table" list (#63).
   const freeSeats = useMemo(() => {
     const byTable = shown ? seatsByTable(shown, showingBefore ? state.guests : guests, state.tables) : new Map<string, Guest[]>();
@@ -452,7 +497,7 @@ function Ready({ state: server, refresh }: { state: WeddingState; refresh: () =>
 
         <aside className="grid min-w-0 content-start gap-6">
           {selectedTable ? (
-            <DetailPanel table={selectedTable} people={seatedHere} explanations={lastForPlan?.explanations ?? null} handMoved={handMoved} draggable={hasPlan && busy === null && !showingBefore} tables={state.tables} free={freeSeats} onMove={tryMove} />
+            <DetailPanel table={selectedTable} people={seatedHere} explanations={lastForPlan?.explanations ?? null} handMoved={handMoved} draggable={hasPlan && busy === null && !showingBefore} tables={state.tables} free={freeSeats} onMove={tryMove} onEdit={editFromPanel} />
           ) : (
             <p className="rounded-[var(--radius-card)] bg-paper-2 p-6 text-ink-2 shadow-[var(--shadow-card)]">{hasPlan ? 'Pick a table to see who sits there and why. Drag a chair to move that household.' : 'Seat the guests, then pick a table to see who sits there and why.'}</p>
           )}
@@ -462,6 +507,20 @@ function Ready({ state: server, refresh }: { state: WeddingState; refresh: () =>
       </div>
 
       <div className="mt-10">
+        <GuestEditor
+          guests={guests}
+          tables={state.tables}
+          seatOf={seatOf}
+          blocked={!state.approved ? 'Approve a seating plan first: changes are seated around the approved plan.' : state.draft || edited ? 'Approve or set aside the plan waiting above first, so its changes aren’t lost.' : null}
+          busy={busy === 'edit'}
+          selectedId={editingId}
+          onSelect={setEditingId}
+          onSave={saveEdit}
+          onRemove={(g) => void editGuest([], [g.guestId], `${g.name} taken off the guest list.`)}
+        />
+      </div>
+
+      <div className="mt-6">
         <ImportPanel key={`import-${formKey}`} existing={guests} busy={busy === 'import' || busy === 'solve'} onImport={importList} />
       </div>
 

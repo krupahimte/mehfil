@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { solve } from '../../shared/seating/src/index.js';
-import { refusalLines } from '../src/lib/refusal';
+import { infeasibleLines, refusalLines } from '../src/lib/refusal';
 import { type Assignment, type Guest, validate, type VenueTable } from '../src/lib/seating';
 import { moveHousehold } from '../src/lib/working';
 
@@ -117,5 +117,13 @@ describe('snap-back toast sentences', () => {
     expect(lines[0]).toBe("Can't seat Ravi Mehta's household at Table 2: Kamla Mehta and Suresh Verma sit at different tables, as the family asked (keep-apart rule).");
     expect(lines[1]).toBe('Table 2 has 1 seat free and the Mehta household needs 3 (capacity rule).');
     expect(lines[2]).toBe('And 2 more reasons.');
+  });
+
+  it('"can’t be seated" messages name households by surname, not by id (#63)', () => {
+    const known = [{ guestId: 'G1', name: 'Meera Bose', householdId: 'H-6k97eefd', side: 'BRIDE' as const, wheelchair: false, mobilityLimited: false, incompatibleWith: [], rsvp: 'CONFIRMED' as const }];
+    expect(infeasibleLines([{ message: 'Pin rejected: household H-6k97eefd is pinned to non-accessible Table 20 but includes a wheelchair user (H2)' }, { message: 'Household H-other needs 12 seats' }], known)).toEqual([
+      'Pin rejected: the Bose household is pinned to non-accessible Table 20 but includes a wheelchair user (H2)',
+      'Household H-other needs 12 seats',
+    ]);
   });
 });

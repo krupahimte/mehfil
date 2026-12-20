@@ -18,9 +18,11 @@ interface Props {
   tables: readonly VenueTable[];
   free: ReadonlyMap<string, number>;
   onMove: (householdId: string, from: string, to: string, guestId: string) => void;
+  /** Open this guest in "Find a guest" (#63 gap "edit"). */
+  onEdit: (guestId: string) => void;
 }
 
-export function DetailPanel({ table, people, explanations, handMoved, draggable, tables, free, onMove }: Props) {
+export function DetailPanel({ table, people, explanations, handMoved, draggable, tables, free, onMove, onEdit }: Props) {
   const used = people.reduce((n, g) => n + units(g), 0);
   const households = new Map<string, Guest[]>();
   for (const g of people) households.set(g.householdId, [...(households.get(g.householdId) ?? []), g]);
@@ -39,7 +41,7 @@ export function DetailPanel({ table, people, explanations, handMoved, draggable,
       ) : (
         <ul className="mt-4 grid list-none gap-3 p-0">
           {[...households].map(([hid, members]) => (
-            <HouseholdRow key={hid} householdId={hid} members={members} from={table.tableId} explanations={explanations} handMoved={handMoved} draggable={draggable} tables={tables} free={free} onMove={onMove} />
+            <HouseholdRow key={hid} householdId={hid} members={members} from={table.tableId} explanations={explanations} handMoved={handMoved} draggable={draggable} tables={tables} free={free} onMove={onMove} onEdit={onEdit} />
           ))}
         </ul>
       )}
@@ -48,7 +50,7 @@ export function DetailPanel({ table, people, explanations, handMoved, draggable,
   );
 }
 
-function HouseholdRow({ householdId, members, from, explanations, handMoved, draggable, tables, free, onMove }: { householdId: string; members: Guest[]; from: string; explanations: Record<string, string[]> | null; handMoved: ReadonlySet<string>; draggable: boolean; tables: readonly VenueTable[]; free: ReadonlyMap<string, number>; onMove: Props['onMove'] }) {
+function HouseholdRow({ householdId, members, from, explanations, handMoved, draggable, tables, free, onMove, onEdit }: { householdId: string; members: Guest[]; from: string; explanations: Record<string, string[]> | null; handMoved: ReadonlySet<string>; draggable: boolean; tables: readonly VenueTable[]; free: ReadonlyMap<string, number>; onMove: Props['onMove']; onEdit: Props['onEdit'] }) {
   const surname = members[0]?.name.split(' ').slice(-1)[0] ?? 'Household';
   const need = members.reduce((n, g) => n + units(g), 0);
   const { setNodeRef, listeners, attributes, isDragging } = useDraggable({ id: `household:${householdId}`, data: { householdId, guestId: members[0]?.guestId, from }, disabled: !draggable });
@@ -72,7 +74,9 @@ function HouseholdRow({ householdId, members, from, explanations, handMoved, dra
           const why = handMoved.has(g.guestId) ? ['Moved here by hand in this edit.'] : explanations?.[g.guestId];
           return (
             <li key={g.guestId}>
-              <span className="text-ink-2">{g.name}</span>
+              <button type="button" onClick={() => onEdit(g.guestId)} className="cursor-pointer border-0 bg-transparent p-0 text-left text-ink-2 underline decoration-rule underline-offset-4 hover:text-gold-text focus-visible:outline-2 focus-visible:outline-focus" aria-label={`Edit ${g.name}`}>
+                {g.name}
+              </button>
               {facts.length > 0 && <span className="text-muted"> · {facts.join(', ')}</span>}
               {why && why.length > 0 && <span className="mt-0.5 block text-muted">{why.join(' ')}</span>}
             </li>
