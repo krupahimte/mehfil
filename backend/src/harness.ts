@@ -20,6 +20,7 @@ export const ROUTES = {
   state: { path: '/seating/state', module: './handlers/state.js' },
   wedding: { path: '/seating/wedding', module: './handlers/createWedding.js' },
   import: { path: '/seating/import', module: './handlers/importGuests.js' },
+  weddings: { path: '/seating/weddings', module: './handlers/listWeddings.js' },
 } as const;
 export type RouteName = keyof typeof ROUTES;
 

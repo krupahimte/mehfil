@@ -68,6 +68,13 @@ export interface VersionSummary {
   basedOnVersion: string | null;
 }
 
+/** DECISION #63: one row of "Your weddings". */
+export interface WeddingSummary {
+  weddingId: string;
+  weddingName: string | null;
+  role: string;
+}
+
 export interface WeddingState {
   weddingId: string;
   weddingName: string | null;
@@ -107,6 +114,7 @@ export const api = {
   rsvpLate: (weddingId: string, upsert: Guest[], decline: string[] = []) => post<RsvpLateResponse>('/seating/rsvp-late', { weddingId, upsert, ...(decline.length ? { decline } : {}) }),
   /** DECISION #64: store a whole pasted list of NEW guests; nothing is seated until the next solve. */
   importGuests: (weddingId: string, guests: Guest[]) => post<{ imported: number; confirmed: number; pending: number; declined: number; households: number }>('/seating/import', { weddingId, guests }),
+  weddings: () => post<{ weddings: WeddingSummary[] }>('/seating/weddings', {}),
   createWedding: (name: string | undefined, hall: { tableCount: number; seatsPerTable: number }) =>
     post<{ weddingId: string; weddingName: string; planVersion: string; tables: number; seatsPerTable: number }>('/seating/wedding', { name, ...hall }),
 };

@@ -3,6 +3,7 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
 import { NewWeddingPage } from './pages/NewWeddingPage';
 import { PrintPage } from './pages/PrintPage';
+import { WeddingsPage } from './pages/WeddingsPage';
 import { SeatingPage } from './pages/SeatingPage';
 
 export const DEMO_WEDDING = 'W-DEMO';
@@ -16,6 +17,7 @@ export function App() {
       <Routes>
         <Route path="/" element={<Navigate to={`/w/${DEMO_WEDDING}`} replace />} />
         <Route path="/new" element={<NewWeddingPage />} />
+        <Route path="/weddings" element={<WeddingsPage />} />
         <Route path="/w/:weddingId" element={<SeatingPage />} />
         <Route path="/w/:weddingId/print" element={<PrintPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />

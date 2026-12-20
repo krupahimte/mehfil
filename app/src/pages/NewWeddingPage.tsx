@@ -52,7 +52,7 @@ export function NewWeddingPage() {
   return (
     <div className="mx-auto max-w-[1360px] px-5 pb-24 sm:px-10">
       <header className="flex items-center justify-between py-6">
-        <Link to="/" className="font-display text-2xl text-ink no-underline focus-visible:outline-2 focus-visible:outline-focus">
+        <Link to="/weddings" className="font-display text-2xl text-ink no-underline focus-visible:outline-2 focus-visible:outline-focus">
           Mehfil
         </Link>
       </header>

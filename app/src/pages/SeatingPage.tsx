@@ -80,12 +80,13 @@ export function SeatingPage() {
   return (
     <div className="mx-auto max-w-[1360px] px-5 pb-24 sm:px-10">
       <header className="flex items-center justify-between py-6">
-        <Link to="/" className="font-display text-2xl text-ink no-underline focus-visible:outline-2 focus-visible:outline-focus">
+        <Link to="/weddings" className="font-display text-2xl text-ink no-underline focus-visible:outline-2 focus-visible:outline-focus">
           Mehfil
         </Link>
         <nav className="flex items-center gap-5 text-sm">
-          <Link to="/" className="text-ink-2 no-underline hover:text-gold-text focus-visible:outline-2 focus-visible:outline-focus">
-            The Patil wedding
+          {/* #63: every wedding you're in, not just the demo (/ still opens the demo for the landing's links). */}
+          <Link to="/weddings" className="text-ink-2 no-underline hover:text-gold-text focus-visible:outline-2 focus-visible:outline-focus">
+            Your weddings
           </Link>
           <Link to="/new" className="rounded-full px-4 py-2 text-ink no-underline shadow-[inset_0_0_0_1.5px_var(--color-ink-2)] hover:shadow-[inset_0_0_0_1.5px_var(--color-gold-line)] focus-visible:outline-2 focus-visible:outline-focus">
             Start a new wedding
