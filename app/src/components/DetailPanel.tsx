@@ -19,7 +19,7 @@ interface Props {
   free: ReadonlyMap<string, number>;
   onMove: (householdId: string, from: string, to: string, guestId: string) => void;
   /** Open this guest in "Find a guest" (#63 gap "edit"). */
-  onEdit: (guestId: string) => void;
+  onEdit?: (guestId: string) => void;
 }
 
 export function DetailPanel({ table, people, explanations, handMoved, draggable, tables, free, onMove, onEdit }: Props) {
@@ -39,7 +39,7 @@ export function DetailPanel({ table, people, explanations, handMoved, draggable,
       {people.length === 0 ? (
         <p className="mt-4 text-muted">Nobody sits here yet.</p>
       ) : (
-        <ul className="mt-4 grid list-none gap-3 p-0">
+        <ul className="mt-4 grid list-none grid-cols-1 gap-3 p-0">
           {[...households].map(([hid, members]) => (
             <HouseholdRow key={hid} householdId={hid} members={members} from={table.tableId} explanations={explanations} handMoved={handMoved} draggable={draggable} tables={tables} free={free} onMove={onMove} onEdit={onEdit} />
           ))}
@@ -74,9 +74,13 @@ function HouseholdRow({ householdId, members, from, explanations, handMoved, dra
           const why = handMoved.has(g.guestId) ? ['Moved here by hand in this edit.'] : explanations?.[g.guestId];
           return (
             <li key={g.guestId}>
+              {!onEdit ? (
+                <span className="text-ink-2">{g.name}</span>
+              ) : (
               <button type="button" onClick={() => onEdit(g.guestId)} className="cursor-pointer border-0 bg-transparent p-0 text-left text-ink-2 underline decoration-rule underline-offset-4 hover:text-gold-text focus-visible:outline-2 focus-visible:outline-focus" aria-label={`Edit ${g.name}`}>
                 {g.name}
               </button>
+              )}
               {facts.length > 0 && <span className="text-muted"> · {facts.join(', ')}</span>}
               {why && why.length > 0 && <span className="mt-0.5 block text-muted">{why.join(' ')}</span>}
             </li>

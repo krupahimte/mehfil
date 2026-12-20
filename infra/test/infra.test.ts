@@ -23,11 +23,14 @@ test('four DynamoDB tables with the keys the backend expects', () => {
   }
 });
 
-test('seven POST routes, every one behind the Cognito JWT authorizer', () => {
+test('eight POST routes: seven behind the Cognito JWT authorizer, the read-only demo public', () => {
   for (const p of ['solve', 'validate', 'rsvp-late', 'state', 'wedding', 'import', 'weddings']) {
     template.hasResourceProperties('AWS::ApiGatewayV2::Route', { RouteKey: `POST /seating/${p}`, AuthorizationType: 'JWT', AuthorizerId: Match.anyValue() });
   }
-  template.resourceCountIs('AWS::ApiGatewayV2::Route', 7);
+  template.resourceCountIs('AWS::ApiGatewayV2::Route', 8);
+  // #65 G1: the demo is the one public route, and only it.
+  template.hasResourceProperties('AWS::ApiGatewayV2::Route', { RouteKey: 'POST /seating/demo', AuthorizationType: 'NONE' });
+  expect(Object.values(template.findResources('AWS::ApiGatewayV2::Route')).filter((r) => (r as { Properties: { AuthorizationType?: string } }).Properties.AuthorizationType !== 'JWT')).toHaveLength(1);
   template.hasResourceProperties('AWS::ApiGatewayV2::Authorizer', { AuthorizerType: 'JWT' });
 });
 

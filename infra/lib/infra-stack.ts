@@ -3,7 +3,8 @@
 //   Browser ── Amplify Hosting (landing at /, app at /app/) ──► HTTP API (API Gateway v2)
 //                                                                 │ Cognito user pool authorizer (JWT → claims.sub, #36)
 //                                                                 ▼
-//                         7 Lambdas: solve · validate · rsvp-late · state (#45) · wedding (#50) · import (#64) · weddings (#63)
+//                         8 Lambdas: solve · validate · rsvp-late · state (#45) · wedding (#50) · import (#64) · weddings (#63)
+//                         · demo (#65, the one public route: read-only, W-DEMO only)
 //                                                                 ▼
 //                         DynamoDB: venue_tables · guests · seating_plans · memberships (#21, #38)
 //
@@ -75,7 +76,7 @@ export class InfraStack extends cdk.Stack {
         ...extra,
       });
 
-    const routes: { path: string; id: string; entry: string; reads: TableKey[]; writes: TableKey[] }[] = [
+    const routes: { path: string; id: string; entry: string; reads: TableKey[]; writes: TableKey[]; public?: true }[] = [
       { path: '/seating/solve', id: 'Solve', entry: 'src/handlers/solve.ts', reads: ['memberships', 'venueTables', 'guests'], writes: ['seatingPlans'] },
       { path: '/seating/validate', id: 'Validate', entry: 'src/handlers/validate.ts', reads: ['memberships', 'venueTables'], writes: ['seatingPlans', 'guests'] },
       { path: '/seating/rsvp-late', id: 'RsvpLate', entry: 'src/handlers/rsvpLate.ts', reads: ['memberships', 'venueTables', 'guests'], writes: ['seatingPlans'] },
@@ -85,6 +86,8 @@ export class InfraStack extends cdk.Stack {
       { path: '/seating/import', id: 'ImportGuests', entry: 'src/handlers/importGuests.ts', reads: ['memberships', 'guests'], writes: ['guests'] },
       // DECISION #63 (find it again): the caller's own memberships, one Query on userSub.
       { path: '/seating/weddings', id: 'ListWeddings', entry: 'src/handlers/listWeddings.ts', reads: ['memberships'], writes: [] },
+      // DECISION #65 G1: the ONLY route without the authorizer. Takes no input, returns only W-DEMO, writes nothing.
+      { path: '/seating/demo', id: 'Demo', entry: 'src/handlers/demo.ts', reads: ['venueTables', 'guests', 'seatingPlans'], writes: [], public: true },
     ];
 
     // ---- Cognito ------------------------------------------------------------------------------------------------
@@ -137,7 +140,7 @@ export class InfraStack extends cdk.Stack {
       const f = fn(r.id, r.entry);
       for (const t of r.reads) tables[t].grantReadData(f);
       for (const t of r.writes) tables[t].grantReadWriteData(f);
-      api.addRoutes({ path: r.path, methods: [apigwv2.HttpMethod.POST], integration: new HttpLambdaIntegration(`${r.id}Integration`, f), authorizer });
+      api.addRoutes({ path: r.path, methods: [apigwv2.HttpMethod.POST], integration: new HttpLambdaIntegration(`${r.id}Integration`, f), ...(r.public ? {} : { authorizer }) });
     }
 
     // ---- Demo seed (custom resource, #52.3, #52.4) -----------------------------------------------------------

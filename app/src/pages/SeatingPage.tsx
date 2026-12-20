@@ -56,27 +56,32 @@ const readDismissed = (w: string): string[] => {
   }
 };
 
-export function SeatingPage() {
-  const { weddingId = '' } = useParams();
+/** Where "Plan your own wedding" leads (#65): sign-up once it exists (G2), else the weddings list. */
+export const OWN_WEDDING_PATH = '/weddings';
+
+export function SeatingPage({ demo = false }: { demo?: boolean }) {
+  const { weddingId: param = '' } = useParams();
+  // #65 G1: /demo shows the Patil wedding read-only, with no account (POST /seating/demo).
+  const weddingId = demo ? 'demo' : param;
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
 
   const refresh = useCallback(async () => {
-    const state = await api.state(weddingId);
+    const state = demo ? await api.demo() : await api.state(weddingId);
     setLoad({ kind: 'ready', state });
     return state;
-  }, [weddingId]);
+  }, [weddingId, demo]);
 
   useEffect(() => {
     let live = true;
     setLoad({ kind: 'loading' });
-    api.state(weddingId).then(
+    (demo ? api.demo() : api.state(weddingId)).then(
       (state) => live && setLoad({ kind: 'ready', state }),
       (e: unknown) => live && setLoad({ kind: 'error', error: asApiError(e) }),
     );
     return () => {
       live = false;
     };
-  }, [weddingId]);
+  }, [weddingId, demo]);
 
   return (
     <div className="mx-auto max-w-[1360px] px-5 pb-24 sm:px-10">
@@ -89,7 +94,7 @@ export function SeatingPage() {
           <Link to="/weddings" className="text-ink-2 no-underline hover:text-gold-text focus-visible:outline-2 focus-visible:outline-focus">
             Your weddings
           </Link>
-          {load.kind === 'ready' && (
+          {load.kind === 'ready' && !demo && (
             <a
               href="#how-to"
               onClick={() => {
@@ -109,7 +114,7 @@ export function SeatingPage() {
 
       {load.kind === 'loading' && <p className="py-24 text-center text-muted">Opening the wedding…</p>}
       {load.kind === 'error' && <LoadError error={load.error} />}
-      {load.kind === 'ready' && <Ready key={weddingId} state={load.state} refresh={refresh} />}
+      {load.kind === 'ready' && <Ready key={weddingId} state={load.state} refresh={refresh} demo={demo} />}
     </div>
   );
 }
@@ -130,7 +135,7 @@ interface LastRun {
   result: SolveResult;
 }
 
-function Ready({ state: server, refresh }: { state: WeddingState; refresh: () => Promise<WeddingState> }) {
+function Ready({ state: server, refresh, demo }: { state: WeddingState; refresh: () => Promise<WeddingState>; demo: boolean }) {
   const w = server.weddingId;
   // The tab names the wedding that is open (DECISION #62).
   useEffect(() => {
@@ -373,7 +378,7 @@ function Ready({ state: server, refresh }: { state: WeddingState; refresh: () =>
     setEdited(next);
     setSelected(to);
     const delta = check.softScore - validation.softScore;
-    setNote({ tone: 'ok', title: `Moved the ${surname} household to ${label}.`, lines: [`No rule broken. Comfort score ${validation.softScore.toFixed(1)} → ${check.softScore.toFixed(1)} (${delta > 0 ? 'worse' : delta < 0 ? 'better' : 'same'}). Approve to keep it.`] });
+    setNote({ tone: 'ok', title: `Moved the ${surname} household to ${label}.`, lines: [`No rule broken. Comfort score ${validation.softScore.toFixed(1)} → ${check.softScore.toFixed(1)} (${delta > 0 ? 'worse' : delta < 0 ? 'better' : 'same'}). ${demo ? 'This is the demo, so it isn’t saved.' : 'Approve to keep it.'}`] });
   }
 
   const count = (r: string) => guests.filter((g) => g.rsvp === r).length;
@@ -429,6 +434,11 @@ function Ready({ state: server, refresh }: { state: WeddingState; refresh: () =>
 
   return (
     <DndContext sensors={sensors} onDragStart={onDragStart} onDragEnd={onDragEnd} onDragCancel={() => setDragging(null)}>
+      {demo && (
+        <p role="note" className="mt-2 rounded-xl bg-paper-2 px-5 py-3 text-ink-2 shadow-[inset_0_0_0_1.5px_var(--color-gold-line)]">
+          <strong className="font-semibold text-ink">This is the demo wedding.</strong> 400 made-up guests with real family rules. Open a table, filter the hall, try moving a household: nothing you do here is saved.
+        </p>
+      )}
       <section className="pt-4 pb-8">
         <h1 className="text-[clamp(2.75rem,5vw+1rem,5.25rem)] text-ink">{state.weddingName ?? 'Your wedding'}</h1>
         {DEMO_DETAILS[w] && (
@@ -457,7 +467,20 @@ function Ready({ state: server, refresh }: { state: WeddingState; refresh: () =>
             )}
           </div>
           <div className="flex flex-wrap gap-3">
-            {canApprove && (
+            {demo && (
+              // #65 G1: the demo saves nothing; moves stay in this browser until undone.
+              <>
+                {edited && (
+                  <Button variant="line" onClick={reject}>
+                    Undo my moves
+                  </Button>
+                )}
+                <Link to={OWN_WEDDING_PATH} className="inline-flex h-12 items-center rounded-full bg-accent px-6 text-[0.95rem] font-semibold text-accent-ink no-underline hover:bg-accent-2 focus-visible:outline-2 focus-visible:outline-focus">
+                  Plan your own wedding
+                </Link>
+              </>
+            )}
+            {!demo && canApprove && (
               <>
                 <Button onClick={approve} disabled={busy !== null || (validation?.hardViolations.length ?? 0) > 0}>
                   {busy === 'approve' ? 'Approving…' : edited ? 'Approve my changes' : 'Approve'}
@@ -467,12 +490,12 @@ function Ready({ state: server, refresh }: { state: WeddingState; refresh: () =>
                 </Button>
               </>
             )}
-            {confirmed.length > 0 && (
+            {!demo && confirmed.length > 0 && (
               <Button variant={canApprove ? 'line' : 'fill'} onClick={solve} disabled={busy !== null}>
                 {busy === 'solve' ? 'Seating…' : hasPlan ? 'Seat everyone from scratch' : `Seat ${confirmed.length} guests`}
               </Button>
             )}
-            {state.approved && Object.keys(state.approved.assignment).length > 0 && (
+            {!demo && state.approved && Object.keys(state.approved.assignment).length > 0 && (
               // The approved plan for the venue (#63): print / PDF / CSV.
               <Link to={`/w/${w}/print`} className="inline-flex h-12 items-center rounded-full px-6 text-[0.95rem] font-semibold text-ink no-underline shadow-[inset_0_0_0_1.5px_var(--color-ink-2)] hover:shadow-[inset_0_0_0_1.5px_var(--color-gold-line)] focus-visible:outline-2 focus-visible:outline-focus">
                 Print the approved plan
@@ -511,7 +534,7 @@ function Ready({ state: server, refresh }: { state: WeddingState; refresh: () =>
 
         <aside className="grid min-w-0 content-start gap-6">
           {selectedTable ? (
-            <DetailPanel table={selectedTable} people={seatedHere} explanations={lastForPlan?.explanations ?? null} handMoved={handMoved} draggable={hasPlan && busy === null && !showingBefore} tables={state.tables} free={freeSeats} onMove={tryMove} onEdit={editFromPanel} />
+            <DetailPanel table={selectedTable} people={seatedHere} explanations={lastForPlan?.explanations ?? null} handMoved={handMoved} draggable={hasPlan && busy === null && !showingBefore} tables={state.tables} free={freeSeats} onMove={tryMove} onEdit={demo ? undefined : editFromPanel} />
           ) : (
             <p className="rounded-[var(--radius-card)] bg-paper-2 p-6 text-ink-2 shadow-[var(--shadow-card)]">{hasPlan ? 'Pick a table to see who sits there and why. Drag a chair to move that household.' : 'Seat the guests, then pick a table to see who sits there and why.'}</p>
           )}
@@ -520,6 +543,16 @@ function Ready({ state: server, refresh }: { state: WeddingState; refresh: () =>
         </aside>
       </div>
 
+      {demo ? (
+        <section className="mt-10 rounded-[var(--radius-card)] bg-paper-2 p-6 shadow-[var(--shadow-card)] sm:p-8">
+          <h2 className="text-[clamp(1.6rem,1vw+1.2rem,2.2rem)]">Seat your own wedding</h2>
+          <p className="mt-2 max-w-[62ch] text-ink-2">Make an account, name your wedding, pick the size of your hall and paste your guest list from a spreadsheet. Mehfil seats everyone by your family’s rules, and every plan you approve is saved.</p>
+          <Link to={OWN_WEDDING_PATH} className="mt-5 inline-flex h-12 items-center rounded-full bg-accent px-6 text-[0.95rem] font-semibold text-accent-ink no-underline hover:bg-accent-2 focus-visible:outline-2 focus-visible:outline-focus">
+            Plan your own wedding
+          </Link>
+        </section>
+      ) : (
+      <>
       <div className="mt-10">
         {/* #65 G3: open by itself on an empty wedding, folded away once there are guests. */}
         <AddGuide open={guests.length === 0} />
@@ -546,6 +579,8 @@ function Ready({ state: server, refresh }: { state: WeddingState; refresh: () =>
       <div className="mt-6">
         <HouseholdForm key={formKey} existing={guests} blocked={blocked} busy={busy === 'add'} onSubmit={addHouseholds} />
       </div>
+      </>
+      )}
 
       {toast && <Toast key={toast.key} lines={toast.lines} onClose={() => setToast(null)} />}
 

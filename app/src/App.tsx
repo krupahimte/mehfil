@@ -1,6 +1,7 @@
 // Routes (#50.3): / opens the seeded Patil wedding (the default demo state, HANDOVER §6/§12); /w/:weddingId opens any
 // wedding the caller is a member of; /new starts a new one. All under /app (DECISION #52).
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
+import { GatePage } from './pages/GatePage';
 import { NewWeddingPage } from './pages/NewWeddingPage';
 import { PrintPage } from './pages/PrintPage';
 import { WeddingsPage } from './pages/WeddingsPage';
@@ -15,7 +16,9 @@ export function App() {
   return (
     <BrowserRouter basename="/app">
       <Routes>
-        <Route path="/" element={<Navigate to={`/w/${DEMO_WEDDING}`} replace />} />
+        {/* #65 G1: the gate (demo or your own); /demo is the Patil wedding read-only, no account. */}
+        <Route path="/" element={<GatePage />} />
+        <Route path="/demo" element={<SeatingPage demo />} />
         <Route path="/new" element={<NewWeddingPage />} />
         <Route path="/weddings" element={<WeddingsPage />} />
         <Route path="/w/:weddingId" element={<SeatingPage />} />
