@@ -3,7 +3,7 @@
 //   Browser ── Amplify Hosting (landing at /, app at /app/) ──► HTTP API (API Gateway v2)
 //                                                                 │ Cognito user pool authorizer (JWT → claims.sub, #36)
 //                                                                 ▼
-//                         5 Lambdas: solve · validate · rsvp-late · state (#45) · wedding (#50)
+//                         6 Lambdas: solve · validate · rsvp-late · state (#45) · wedding (#50) · import (#64)
 //                                                                 ▼
 //                         DynamoDB: venue_tables · guests · seating_plans · memberships (#21, #38)
 //
@@ -81,6 +81,8 @@ export class InfraStack extends cdk.Stack {
       { path: '/seating/rsvp-late', id: 'RsvpLate', entry: 'src/handlers/rsvpLate.ts', reads: ['memberships', 'venueTables', 'guests'], writes: ['seatingPlans'] },
       { path: '/seating/state', id: 'State', entry: 'src/handlers/state.ts', reads: ['memberships', 'venueTables', 'guests', 'seatingPlans'], writes: [] },
       { path: '/seating/wedding', id: 'CreateWedding', entry: 'src/handlers/createWedding.ts', reads: [], writes: ['memberships', 'venueTables', 'seatingPlans'] },
+      // DECISION #64: a pasted guest list; reads the stored guests to refuse duplicates, writes only new guests.
+      { path: '/seating/import', id: 'ImportGuests', entry: 'src/handlers/importGuests.ts', reads: ['memberships', 'guests'], writes: ['guests'] },
     ];
 
     // ---- Cognito ------------------------------------------------------------------------------------------------

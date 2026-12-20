@@ -23,11 +23,11 @@ test('four DynamoDB tables with the keys the backend expects', () => {
   }
 });
 
-test('five POST routes, every one behind the Cognito JWT authorizer', () => {
-  for (const p of ['solve', 'validate', 'rsvp-late', 'state', 'wedding']) {
+test('six POST routes, every one behind the Cognito JWT authorizer', () => {
+  for (const p of ['solve', 'validate', 'rsvp-late', 'state', 'wedding', 'import']) {
     template.hasResourceProperties('AWS::ApiGatewayV2::Route', { RouteKey: `POST /seating/${p}`, AuthorizationType: 'JWT', AuthorizerId: Match.anyValue() });
   }
-  template.resourceCountIs('AWS::ApiGatewayV2::Route', 5);
+  template.resourceCountIs('AWS::ApiGatewayV2::Route', 6);
   template.hasResourceProperties('AWS::ApiGatewayV2::Authorizer', { AuthorizerType: 'JWT' });
 });
 

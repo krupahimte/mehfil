@@ -11,6 +11,7 @@ import { DetailPanel } from '../components/DetailPanel';
 import { DiffPanel } from '../components/DiffPanel';
 import { Hall, HallLegend } from '../components/Hall';
 import { HouseholdForm } from '../components/HouseholdForm';
+import { ImportPanel } from '../components/ImportPanel';
 import { Notice, type NoticeTone } from '../components/Notice';
 import { RulePanel } from '../components/RulePanel';
 import { Toast } from '../components/Toast';
@@ -127,7 +128,7 @@ function Ready({ state: server, refresh }: { state: WeddingState; refresh: () =>
   // The trade-off card after Solve (DECISION #58), and whether "See details" opened the side panel's list.
   const [card, setCard] = useState(false);
   const [warmOpen, setWarmOpen] = useState(false);
-  const [busy, setBusy] = useState<'solve' | 'approve' | 'add' | null>(null);
+  const [busy, setBusy] = useState<'solve' | 'approve' | 'add' | 'import' | null>(null);
   const [refused, setRefused] = useState<string | null>(null);
   // The snap-back toast (DECISION #59); `key` restarts its timer when another drag is refused.
   const [toast, setToast] = useState<{ key: number; lines: string[] } | null>(null);
@@ -257,6 +258,24 @@ function Ready({ state: server, refresh }: { state: WeddingState; refresh: () =>
     } finally {
       setBusy(null);
     }
+  }
+
+  /** DECISION #64: store the pasted list in one call, then seat everyone as a draft to approve. */
+  async function importList(add: Guest[]) {
+    setBusy('import');
+    setNote(null);
+    try {
+      await api.importGuests(w, add);
+      await refresh();
+    } catch (e) {
+      fail('The list was not added.', e);
+      setBusy(null);
+      return;
+    }
+    setFormKey((k) => k + 1);
+    setBusy(null);
+    window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    await solve();
   }
 
   function onDragStart(e: DragStartEvent) {
@@ -443,6 +462,10 @@ function Ready({ state: server, refresh }: { state: WeddingState; refresh: () =>
       </div>
 
       <div className="mt-10">
+        <ImportPanel key={`import-${formKey}`} existing={guests} busy={busy === 'import' || busy === 'solve'} onImport={importList} />
+      </div>
+
+      <div className="mt-6">
         <HouseholdForm key={formKey} existing={guests} blocked={blocked} busy={busy === 'add'} onSubmit={addHouseholds} />
       </div>
 

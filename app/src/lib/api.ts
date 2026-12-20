@@ -105,6 +105,8 @@ export const api = {
   approve: (weddingId: string, planVersion: string, assignment: Assignment) =>
     post<ApproveResponse>('/seating/validate', { weddingId, planVersion, assignment, approve: true }),
   rsvpLate: (weddingId: string, upsert: Guest[]) => post<RsvpLateResponse>('/seating/rsvp-late', { weddingId, upsert }),
+  /** DECISION #64: store a whole pasted list of NEW guests; nothing is seated until the next solve. */
+  importGuests: (weddingId: string, guests: Guest[]) => post<{ imported: number; confirmed: number; pending: number; declined: number; households: number }>('/seating/import', { weddingId, guests }),
   createWedding: (name: string | undefined, hall: { tableCount: number; seatsPerTable: number }) =>
     post<{ weddingId: string; weddingName: string; planVersion: string; tables: number; seatsPerTable: number }>('/seating/wedding', { name, ...hall }),
 };
