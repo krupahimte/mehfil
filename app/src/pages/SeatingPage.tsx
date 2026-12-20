@@ -4,6 +4,7 @@
 // set the draft aside → Add households (late RSVP / a new wedding's guest list, #50) → diff → Approve.
 import { DndContext, DragOverlay, KeyboardSensor, PointerSensor, useSensor, useSensors, type DragEndEvent, type DragStartEvent } from '@dnd-kit/core';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { Link, useParams } from 'react-router';
 import { Button } from '../components/Button';
 import { DetailPanel } from '../components/DetailPanel';
@@ -12,9 +13,10 @@ import { Hall, HallLegend } from '../components/Hall';
 import { HouseholdForm } from '../components/HouseholdForm';
 import { Notice, type NoticeTone } from '../components/Notice';
 import { RulePanel } from '../components/RulePanel';
+import { TradeoffCard } from '../components/TradeoffCard';
 import { ApiError, api, type WeddingState } from '../lib/api';
 import { cn } from '../lib/cn';
-import { checklist, warmFacts } from '../lib/rules';
+import { checklist, tradeoffs, warmFacts } from '../lib/rules';
 import { type Assignment, type Guest, type GuestRef, type InfeasibilityReason, type SolveResult, type VenueTable, type Violation, validate } from '../lib/seating';
 import { seatsByTable } from '../lib/seats';
 import { mergedGuests, moveHousehold, validationRequest } from '../lib/working';
@@ -116,6 +118,9 @@ function Ready({ state: server, refresh }: { state: WeddingState; refresh: () =>
   const [edited, setEdited] = useState<Assignment | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [note, setNote] = useState<Note | null>(null);
+  // The trade-off card after Solve (DECISION #58), and whether "See details" opened the side panel's list.
+  const [card, setCard] = useState(false);
+  const [warmOpen, setWarmOpen] = useState(false);
   const [busy, setBusy] = useState<'solve' | 'approve' | 'add' | null>(null);
   const [refused, setRefused] = useState<string | null>(null);
   const [view, setView] = useState<View>('all');
@@ -169,6 +174,8 @@ function Ready({ state: server, refresh }: { state: WeddingState; refresh: () =>
       setLast({ planVersion: r.planVersion, result: r.result });
       setEdited(null);
       await refresh();
+      setWarmOpen(false);
+      setCard(true);
       setNote({ tone: 'ok', title: `Draft plan ${num(r.planVersion)}: ${Object.keys(r.result.assignment ?? {}).length} guests seated, ${r.validation.hardViolations.length} rules broken.`, lines: [`Solved in ${Math.round(r.result.stats.ms)} ms. Look it over, move households if you like, then approve it.`] });
     } catch (e) {
       const err = asApiError(e);
@@ -275,6 +282,29 @@ function Ready({ state: server, refresh }: { state: WeddingState; refresh: () =>
   const show = useMemo(() => showFor(view, moved), [view, moved]);
   const blocked = state.approved ? null : 'Approve a seating plan first: new households are seated around the approved plan.';
 
+  const traded = hasPlan && working ? tradeoffs(state.tables, guests, working) : null;
+  // Shown only for the plan the last Solve produced, until the family moves anyone.
+  const showCard = card && traded !== null && lastForPlan !== null && !edited;
+
+  /** Close the card; with View Transitions (and no reduced-motion request) it morphs into the side panel (#58 4A). */
+  function closeCard(animate = true) {
+    const close = () => flushSync(() => setCard(false));
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (animate && !reduce && typeof document.startViewTransition === 'function') {
+      document.startViewTransition(close);
+      // A transition waits for a rendered frame; a background tab renders none. Never leave the card stuck open.
+      window.setTimeout(() => setCard(false), 1000);
+    } else close();
+  }
+
+  function showDetails() {
+    closeCard(false);
+    setWarmOpen(true);
+    const target = document.getElementById('tradeoffs');
+    target?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+    target?.focus({ preventScroll: true });
+  }
+
   return (
     <DndContext sensors={sensors} onDragStart={onDragStart} onDragEnd={onDragEnd} onDragCancel={() => setDragging(null)}>
       <section className="pt-4 pb-8">
@@ -327,6 +357,8 @@ function Ready({ state: server, refresh }: { state: WeddingState; refresh: () =>
         </div>
       </section>
 
+      {showCard && <TradeoffCard tradeoffs={traded} onClose={() => closeCard()} onDetails={showDetails} />}
+
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
         <section aria-labelledby="hall-head" className="min-w-0">
           <div className="mb-4 flex flex-wrap items-end justify-between gap-4">
@@ -348,7 +380,7 @@ function Ready({ state: server, refresh }: { state: WeddingState; refresh: () =>
             <p className="rounded-[var(--radius-card)] bg-paper-2 p-6 text-ink-2 shadow-[var(--shadow-card)]">{hasPlan ? 'Pick a table to see who sits there and why. Drag a chair to move that household.' : 'Seat the guests, then pick a table to see who sits there and why.'}</p>
           )}
           {state.draft?.source === 'RSVP_LATE' && !edited && <DiffPanel draft={state.draft} guests={guests} tables={state.tables} />}
-          {hasPlan && working && validation && <RulePanel rules={checklist(state.tables, guests, working, validation.hardViolations)} validation={validation} warm={warmFacts(state.tables, guests, working)} reasons={reasons} summary={lastForPlan && !edited ? (lastForPlan.contention.summary ?? null) : null} />}
+          {hasPlan && working && validation && <RulePanel rules={checklist(state.tables, guests, working, validation.hardViolations)} validation={validation} warm={warmFacts(state.tables, guests, working)} reasons={reasons} summary={lastForPlan && !edited ? (lastForPlan.contention.summary ?? null) : null} tradeoffs={traded ?? { warm: null, split: null }} morphTarget={!showCard} warmOpen={warmOpen} />}
         </aside>
       </div>
 

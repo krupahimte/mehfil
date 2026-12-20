@@ -52,7 +52,7 @@ Full specification: [`docs/SEATING_SOLVER_SPEC.md`](docs/SEATING_SOLVER_SPEC.md)
 |---|---|---|
 | `shared/seating` (solver + validator) | **87** passing | Vitest |
 | `backend` (handlers + hall sizes) | **55** passing | Vitest on DynamoDB Local; never skipped. If DynamoDB Local is down, the run fails instead of skipping. The hall tests solve a real guest list in every hall size, from 10 tables of 6 to 100 tables of 16, with 0 broken rules. |
-| `app` (bundle guard + rule checklist) | **13** passing | Builds the production bundle and fails if solver code reaches the browser; checks the checklist's names, tables and counts against the plan |
+| `app` (bundle guard + rule checklist + trade-offs) | **17** passing | Builds the production bundle and fails if solver code reaches the browser; checks the checklist's and the trade-off card's names, tables and counts against the plan |
 | `infra` (CDK template) | **5** passing | Jest on the synthesized CloudFormation template |
 
 ---

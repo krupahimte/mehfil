@@ -5,7 +5,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { solve } from '../../shared/seating/src/index.js';
-import { checklist, MAX_NAMED, type RuleLine } from '../src/lib/rules';
+import { checklist, MAX_NAMED, MAX_SPLIT_NAMED, type RuleLine, tradeoffs, warmFacts } from '../src/lib/rules';
 import { validate, type Assignment, type Guest, type HardRuleId, type VenueTable } from '../src/lib/seating';
 
 const fixture = JSON.parse(readFileSync(new URL('../../shared/seating/fixtures/official-400.json', import.meta.url), 'utf8')) as { tables: VenueTable[]; guests: Guest[] };
@@ -88,6 +88,43 @@ describe('checklist on the real OFFICIAL-400 plan', () => {
   it('H1 counts the tables actually in use', () => {
     const used = new Set(Object.values(assignment)).size;
     expect(line(rules, 'H1').sentence).toBe(`Every table has enough chairs: ${used} tables in use, none over capacity.`);
+  });
+});
+
+describe('trade-off card sentences (DECISION #58)', () => {
+  it('on the real OFFICIAL-400 plan: the warmth trade-off and the two split households, with reasons', () => {
+    const assignment = solve({ tables: fixture.tables, guests: fixture.guests }).assignment!;
+    const t = tradeoffs(fixture.tables, fixture.guests, assignment);
+    const facts = warmFacts(fixture.tables, fixture.guests, assignment);
+    expect(facts.overflow.length).toBeGreaterThan(0);
+    expect(t.warm).toBe(`${facts.overflow.length} of the 96 guests who need warmth sit at standard tables, all away from the entrance: there are only 80 warm seats.`);
+    expect(t.split).toMatch(/^2 households are split across tables: /);
+    expect(t.split).toMatch(/the Joshi household \(6 people\) across 2 tables, to keep (Anil Joshi and Vinod Joshi|Vinod Joshi and Anil Joshi) apart/);
+    expect(t.split).toContain('the Agarwal household (12 people) across 2 tables, too big for one table');
+    console.log(`[trade-offs] ${t.warm} | ${t.split}`);
+  });
+
+  it('nothing given up → both null', () => {
+    const tables = [table(1, 4, { zone: 'WARM' })];
+    const guests = [guest('G1', 'Kamala Rao', 'H1', { age: 82 }), guest('G2', 'Ravi Rao', 'H1')];
+    expect(tradeoffs(tables, guests, { G1: 'T01', G2: 'T01' })).toEqual({ warm: null, split: null });
+  });
+
+  it('one guest away from the warm tables, no shortage of warm seats → singular, no "only N warm seats"', () => {
+    const tables = [table(1, 2, { zone: 'WARM' }), table(2, 4)];
+    const guests = [guest('G1', 'Kamala Rao', 'H1', { age: 82 }), guest('G2', 'Ravi Rao', 'H1'), guest('G3', 'Asha Rao', 'H1')];
+    const t = tradeoffs(tables, guests, { G1: 'T02', G2: 'T02', G3: 'T02' });
+    expect(t.warm).toBe('The one guest who needs warmth sits at a standard table, away from the entrance.');
+  });
+
+  it('names at most 3 split households, then "and N more"', () => {
+    const tables = [table(1, 2), table(2, 2), table(3, 2), table(4, 2), table(5, 2), table(6, 2), table(7, 2), table(8, 2)];
+    const names = ['Joshi', 'Rao', 'Khan', 'Iyer'];
+    const guests = names.flatMap((n, i) => [1, 2, 3].map((k) => guest(`G${i}${k}`, `P${k} ${n}`, `H${i}`)));
+    const assignment = Object.fromEntries(guests.map((g, j) => [g.guestId, `T0${Math.floor(j / 3) * 2 + (j % 3 === 2 ? 2 : 1)}`]));
+    const t = tradeoffs(tables, guests, assignment);
+    expect(t.split).toMatch(new RegExp(`^4 households are split across tables: .*; and ${4 - MAX_SPLIT_NAMED} more\\.$`));
+    expect(t.split!.split('; ').length).toBe(MAX_SPLIT_NAMED + 1);
   });
 });
 

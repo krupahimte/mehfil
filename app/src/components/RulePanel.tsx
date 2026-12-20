@@ -2,7 +2,8 @@
 // Pass/fail comes from the validator's run on the plan on screen; reasons for overflow come from the last solve,
 // when it is the plan on screen (they are not stored, BUILD NOTE Phase B).
 import { SOFT_RULE_NAMES, type GuestRef, type SoftRuleId, type ValidationResult } from '../lib/seating';
-import type { RuleLine, WarmFacts } from '../lib/rules';
+import type { RuleLine, Tradeoffs, WarmFacts } from '../lib/rules';
+import { TRADEOFF_TRANSITION } from './TradeoffCard';
 import { cn } from '../lib/cn';
 
 interface Props {
@@ -12,9 +13,15 @@ interface Props {
   /** From the solve response, when it is the plan on screen. */
   reasons: Map<string, GuestRef> | null;
   summary: string | null;
+  /** The same sentences as the trade-off card (DECISION #58), so what the card turns into says the same thing. */
+  tradeoffs: Tradeoffs;
+  /** The card is closed: this section takes its view-transition name, so the card morphs into it. */
+  morphTarget: boolean;
+  /** "See details" on the card opens the list of guests away from the warm tables. */
+  warmOpen: boolean;
 }
 
-export function RulePanel({ rules, validation, warm, reasons, summary }: Props) {
+export function RulePanel({ rules, validation, warm, reasons, summary, tradeoffs, morphTarget, warmOpen }: Props) {
   const broken = rules.filter((r) => !r.ok).length;
   return (
     <section aria-labelledby="rules-head" className="rounded-[var(--radius-card)] bg-paper-2 p-6 shadow-[var(--shadow-card)]">
@@ -46,14 +53,17 @@ export function RulePanel({ rules, validation, warm, reasons, summary }: Props) 
         ))}
       </ul>
 
-      <h3 className="mt-8 text-[1.35rem]">Not everyone gets the heater</h3>
+      <div id="tradeoffs" tabIndex={-1} className="mt-8 scroll-mt-6 rounded-xl" style={morphTarget ? { viewTransitionName: TRADEOFF_TRANSITION } : undefined}>
+      <h3 className="text-[1.35rem]">What this plan gave up</h3>
+      {tradeoffs.split && <p className="mt-2 text-ink-2 [text-wrap:pretty]">{tradeoffs.split}</p>}
+      <h4 className="mt-4 font-display text-[1.15rem] text-ink">Not everyone gets the heater</h4>
       <p className="mt-2 text-ink-2">
         {summary ?? `${warm.warmSeats} warm seats for ${warm.needWarmth} seat units of guests who need warmth.`}
       </p>
       {warm.overflow.length === 0 ? (
         <p className="mt-2 text-sm text-muted">Everyone who needs warmth is at a warm table.</p>
       ) : (
-        <details className="mt-3 group">
+        <details className="mt-3 group" open={warmOpen || undefined}>
           <summary className="cursor-pointer text-sm text-gold-text">
             {warm.overflow.length} {warm.overflow.length === 1 ? 'guest' : 'guests'} who need warmth sit elsewhere, never by the door
           </summary>
@@ -68,6 +78,8 @@ export function RulePanel({ rules, validation, warm, reasons, summary }: Props) 
           </ul>
         </details>
       )}
+
+      </div>
 
       <h3 className="mt-8 text-[1.35rem]">Comfort score {validation.softScore.toFixed(1)}</h3>
       <p className="mt-1 text-sm text-muted">Penalty points, lower is better. What they come from:</p>

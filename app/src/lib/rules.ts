@@ -175,3 +175,41 @@ export function warmFacts(tables: readonly VenueTable[], guests: readonly Guest[
     overflow: warm.filter((g) => assignment[g.guestId] && zone.get(assignment[g.guestId]!) !== 'WARM'),
   };
 }
+
+export interface Tradeoffs {
+  /** "43 of the 96 guests who need warmth sit at standard tables, all away from the entrance: there are only 80 warm seats." */
+  warm: string | null;
+  /** "2 households are split across tables: the Joshi household (6 people) across 2 tables, to keep …; the Agarwal …" */
+  split: string | null;
+}
+
+/** Longest list of households named in the trade-off card before "and N more" (DECISION #58 2A). */
+export const MAX_SPLIT_NAMED = 3;
+
+/**
+ * What the plan on screen gave up, in full sentences (DECISION #58): warmth-needing guests away from the warm tables,
+ * and households split across tables. Computed from the plan, like the checklist, so the two always agree. A part is
+ * null when it does not apply.
+ */
+export function tradeoffs(tables: readonly VenueTable[], guests: readonly Guest[], assignment: Assignment): Tradeoffs {
+  const zone = new Map(tables.map((t) => [t.tableId, t.zone]));
+  const facts = warmFacts(tables, guests, assignment);
+  const needing = guests.filter((g) => g.rsvp === 'CONFIRMED' && needsWarmth(g) && assignment[g.guestId]).length;
+  const k = facts.overflow.length;
+  let warm: string | null = null;
+  if (k > 0) {
+    const byDoor = facts.overflow.some((g) => zone.get(assignment[g.guestId]!) === 'DRAUGHT');
+    const where = byDoor ? (k === 1 ? 'sits away from the warm tables' : 'sit away from the warm tables') : k === 1 ? 'sits at a standard table, away from the entrance' : 'sit at standard tables, all away from the entrance';
+    const why = facts.needWarmth > facts.warmSeats ? `: there are only ${facts.warmSeats} warm seats` : '';
+    warm = needing === 1 ? `The one guest who needs warmth ${where}${why}.` : `${k} of the ${needing} guests who need warmth ${where}${why}.`;
+  }
+
+  const split = splitHouseholds(tables, guests, assignment);
+  let splitSentence: string | null = null;
+  if (split.length > 0) {
+    const named = split.slice(0, MAX_SPLIT_NAMED).map((h) => h.text);
+    const more = split.length - named.length;
+    splitSentence = `${split.length === 1 ? '1 household is' : `${split.length} households are`} split across tables: ${named.join('; ')}${more > 0 ? `; and ${more} more` : ''}.`;
+  }
+  return { warm, split: splitSentence };
+}
