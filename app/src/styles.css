@@ -74,3 +74,6 @@
   .seat--feud { --c: var(--color-seat-feud); }
   .seat--moved { --c: var(--color-seat-moved); }
 }
+
+/* Snap-back toast entrance (DECISION #59); only with motion-safe. */
+@keyframes toast-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }

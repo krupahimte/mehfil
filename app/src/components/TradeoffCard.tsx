@@ -1,8 +1,9 @@
 // The trade-off card shown at the top after Solve (DECISION #58): what the plan on screen gave up, in full sentences.
 // It closes on its own after CARD_MS, but the timer pauses while the pointer or keyboard focus is on the card (WCAG
-// 2.2.2), and "Got it" or Esc close it early. The parent decides how it closes (a View Transition into the side panel).
-import { useEffect, useRef, useState } from 'react';
+// 2.2.2, lib/useCountdown.ts), and "Got it" or Esc close it early. The parent decides how it closes (a View Transition into the side panel).
+import { useEffect, useRef } from 'react';
 import type { Tradeoffs } from '../lib/rules';
+import { useCountdown } from '../lib/useCountdown';
 import { Button } from './Button';
 
 export const CARD_MS = 4000;
@@ -18,24 +19,9 @@ interface Props {
 }
 
 export function TradeoffCard({ tradeoffs, onClose, onDetails }: Props) {
-  const [left, setLeft] = useState(CARD_MS);
-  const [hovered, setHovered] = useState(false);
-  const [focused, setFocused] = useState(false);
-  const paused = hovered || focused;
+  const { fraction, paused, pauseProps } = useCountdown(CARD_MS, onClose);
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
-
-  // Count down in small steps only while not paused, so pausing keeps the time that was left.
-  useEffect(() => {
-    if (paused) return;
-    const step = 100;
-    const id = window.setInterval(() => setLeft((t) => Math.max(0, t - step)), step);
-    return () => window.clearInterval(id);
-  }, [paused]);
-
-  useEffect(() => {
-    if (left === 0) closeRef.current();
-  }, [left]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -51,12 +37,7 @@ export function TradeoffCard({ tradeoffs, onClose, onDetails }: Props) {
     <section
       role="status"
       aria-labelledby="tradeoff-card-head"
-      onPointerEnter={() => setHovered(true)}
-      onPointerLeave={() => setHovered(false)}
-      onFocus={() => setFocused(true)}
-      onBlur={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFocused(false);
-      }}
+      {...pauseProps}
       style={{ viewTransitionName: TRADEOFF_TRANSITION }}
       className="relative mb-6 overflow-hidden rounded-[var(--radius-card)] bg-paper-2 p-6 shadow-[var(--shadow-card),inset_0_0_0_1.5px_var(--color-gold-line)] sm:p-8"
     >
@@ -84,7 +65,7 @@ export function TradeoffCard({ tradeoffs, onClose, onDetails }: Props) {
         <span className="text-sm text-muted">{paused ? 'Paused while you read.' : 'Moves to the side in a moment.'}</span>
       </div>
       <div aria-hidden className="absolute inset-x-0 bottom-0 h-1 bg-rule">
-        <div className="h-full origin-left bg-accent transition-transform duration-100 ease-linear motion-reduce:transition-none" style={{ transform: `scaleX(${left / CARD_MS})` }} />
+        <div className="h-full origin-left bg-accent transition-transform duration-100 ease-linear motion-reduce:transition-none" style={{ transform: `scaleX(${fraction})` }} />
       </div>
     </section>
   );

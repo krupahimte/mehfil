@@ -13,9 +13,11 @@ import { Hall, HallLegend } from '../components/Hall';
 import { HouseholdForm } from '../components/HouseholdForm';
 import { Notice, type NoticeTone } from '../components/Notice';
 import { RulePanel } from '../components/RulePanel';
+import { Toast } from '../components/Toast';
 import { TradeoffCard } from '../components/TradeoffCard';
 import { ApiError, api, type WeddingState } from '../lib/api';
 import { cn } from '../lib/cn';
+import { refusalLines } from '../lib/refusal';
 import { checklist, tradeoffs, warmFacts } from '../lib/rules';
 import { type Assignment, type Guest, type GuestRef, type InfeasibilityReason, type SolveResult, type VenueTable, type Violation, validate } from '../lib/seating';
 import { seatsByTable } from '../lib/seats';
@@ -123,6 +125,8 @@ function Ready({ state: server, refresh }: { state: WeddingState; refresh: () =>
   const [warmOpen, setWarmOpen] = useState(false);
   const [busy, setBusy] = useState<'solve' | 'approve' | 'add' | null>(null);
   const [refused, setRefused] = useState<string | null>(null);
+  // The snap-back toast (DECISION #59); `key` restarts its timer when another drag is refused.
+  const [toast, setToast] = useState<{ key: number; lines: string[] } | null>(null);
   const [view, setView] = useState<View>('all');
   const [formKey, setFormKey] = useState(0);
   const [dragging, setDragging] = useState<{ householdId: string; label: string } | null>(null);
@@ -249,6 +253,7 @@ function Ready({ state: server, refresh }: { state: WeddingState; refresh: () =>
     setDragging(null);
     const hid = e.active.data.current?.householdId as string | undefined;
     const from = e.active.data.current?.from as string | undefined;
+    const draggedGuestId = e.active.data.current?.guestId as string | undefined;
     const to = e.over?.data.current?.tableId as string | undefined;
     if (!hid || !to || to === from || !working || !validation) return;
     const next = moveHousehold(working, guests, hid, to);
@@ -256,10 +261,12 @@ function Ready({ state: server, refresh }: { state: WeddingState; refresh: () =>
     const label = tableById.get(to)?.label ?? to;
     const surname = guests.find((g) => g.householdId === hid)?.name.split(' ').slice(-1)[0] ?? '';
     if (check.hardViolations.length > 0) {
-      // Snap back: the move is simply not applied. The table flashes red and the rule is named.
+      // Snap back: the move is simply not applied. The table flashes red, and a toast at the bottom says why in full
+      // sentences (#59), wherever the page is scrolled.
       setRefused(to);
       window.setTimeout(() => setRefused(null), 2400);
-      setNote({ tone: 'error', title: `The ${surname} household can’t sit at ${label}.`, lines: check.hardViolations.map((v) => v.message) });
+      const lines = refusalLines({ tables: state.tables, guests, before: working, violations: check.hardViolations, existing: validation.hardViolations, draggedGuestId: draggedGuestId ?? '', householdId: hid, to });
+      setToast((t) => ({ key: (t?.key ?? 0) + 1, lines }));
       return;
     }
     setEdited(next);
@@ -387,6 +394,8 @@ function Ready({ state: server, refresh }: { state: WeddingState; refresh: () =>
       <div className="mt-10">
         <HouseholdForm key={formKey} existing={guests} blocked={blocked} busy={busy === 'add'} onSubmit={addHouseholds} />
       </div>
+
+      {toast && <Toast key={toast.key} lines={toast.lines} onClose={() => setToast(null)} />}
 
       <DragOverlay dropAnimation={{ duration: 220 }}>{dragging ? <div className="rounded-full bg-accent px-4 py-2 text-sm font-semibold text-accent-ink shadow-[var(--shadow-card)]">{dragging.label}</div> : null}</DragOverlay>
     </DndContext>
