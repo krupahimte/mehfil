@@ -362,7 +362,8 @@ h1, h2, h3, .desk__version, .plan__title, .statement, .next p { font-variant-num
 .peacock--l { transform: none; }
 .toran { position: absolute; z-index: 3; inset: 0 0 auto; width: 100%; height: clamp(70px, 11vw, 140px); pointer-events: none; }
 .gate__copy { position: absolute; z-index: 4; inset: 0 0 auto; padding-top: calc(var(--nav-h) + var(--space-4xl)); color: var(--color-sky-ink); opacity: var(--copy); transform: translateY(calc((1 - var(--copy)) * -40px)); }
-.gate__copy h1 { max-width: 10ch; font-size: clamp(3rem, 4.2vw + 0.75rem, 5.25rem); line-height: 0.95; text-shadow: 0 2px 24px var(--color-sky-shadow); }
+.gate__copy h1 { max-width: 15ch; font-size: clamp(2.75rem, 3.4vw + 0.75rem, 4.5rem); line-height: 1; text-wrap: balance; text-shadow: 0 2px 24px var(--color-sky-shadow); }
+.gate__proof { display: block; margin-top: 0.15em; font-style: italic; color: var(--color-gold-text); }
 .gate__copy .lead { margin-top: var(--space-md); max-width: 30ch; color: var(--color-ink-2); text-shadow: 0 1px 12px var(--color-sky-shadow-2); }
 .gate--done .gate__copy { visibility: hidden; }
 .gate__veil { position: absolute; inset: -2px; z-index: 5; background: var(--color-night-top); opacity: var(--veil); pointer-events: none; }
@@ -436,7 +437,7 @@ h1, h2, h3, .desk__version, .plan__title, .statement, .next p { font-variant-num
 @media (max-width: 60rem) {
   .gate { --horizon: 74%; --gw: min(62vw, calc((74svh - var(--nav-h) - 340px) * 0.95)); --gate-x: 50%; }
   .gate__copy { padding-top: calc(var(--nav-h) + var(--space-2xl) + 30px); }
-  .gate__copy h1 { font-size: clamp(2.6rem, 9vw, 3.6rem); }
+  .gate__copy h1 { font-size: clamp(2.2rem, 8vw, 3rem); }
   .peacock--l, .peacock--r { width: 44%; }
   .pheras__mandap { bottom: 10%; }
   .flight__copy { padding-top: calc(var(--nav-h) + var(--space-lg)); }
@@ -464,6 +465,10 @@ h1, h2, h3, .desk__version, .plan__title, .statement, .next p { font-variant-num
 .app__key { margin-top: var(--space-sm); }
 @media (max-width: 40rem) {
   .plan__tables--app { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  /* Phones: the longer hero line (DECISION #56) must clear the gate drawing; 380px reserves room for the copy. */
+  .gate { --gw: min(62vw, calc((74svh - var(--nav-h) - 380px) * 0.95)); }
+  .gate__copy { padding-top: calc(var(--nav-h) + var(--space-xl)); }
+  .gate__copy h1 { font-size: 2rem; }
 }
 /* Still hall (reduced motion): the cards first, then the whole hall below them, nothing overlapping */
 .flight--3d:not(.flight--live) .flight__sticky { display: flex; flex-direction: column; }

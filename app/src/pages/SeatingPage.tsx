@@ -30,6 +30,12 @@ type View = 'all' | 'warm' | 'step-free' | 'apart' | 'moved';
 const asApiError = (e: unknown) => (e instanceof ApiError ? e : new ApiError(0, 'UNKNOWN', String(e)));
 const num = (v: string) => Number(v);
 
+// Display-only details of the seeded demo wedding (DECISION #56): a constant in the app, not wedding data. The guest
+// count next to it is live, so it stays true after a late RSVP is approved.
+const DEMO_DETAILS: Readonly<Record<string, { couple: string; event: string; date: string }>> = {
+  'W-DEMO': { couple: 'Priya Patil & Arjun Deshmukh', event: 'Reception', date: '28 Dec' },
+};
+
 // Drafts the family set aside (Reject writes nothing on the server, #40), remembered in this browser.
 const dismissedKey = (w: string) => `mehfil:set-aside:${w}`;
 // Version + creation time: version numbers restart after a reseed, so the number alone could hide a new draft.
@@ -273,6 +279,11 @@ function Ready({ state: server, refresh }: { state: WeddingState; refresh: () =>
     <DndContext sensors={sensors} onDragStart={onDragStart} onDragEnd={onDragEnd} onDragCancel={() => setDragging(null)}>
       <section className="pt-4 pb-8">
         <h1 className="text-[clamp(2.75rem,5vw+1rem,5.25rem)] text-ink">{state.weddingName ?? 'Your wedding'}</h1>
+        {DEMO_DETAILS[w] && (
+          <p className="mt-2 font-display text-[clamp(1.25rem,0.6vw+1.05rem,1.6rem)] text-gold-text">
+            {[DEMO_DETAILS[w].couple, DEMO_DETAILS[w].event, `${count('CONFIRMED')} guests`, DEMO_DETAILS[w].date].join(' · ')}
+          </p>
+        )}
         <p className="mt-4 max-w-[60ch] text-[clamp(1.125rem,0.35vw+1rem,1.375rem)] text-ink-2">
           {guests.length === 0
             ? 'No guests yet. Add your first households below, then approve their seats.'
