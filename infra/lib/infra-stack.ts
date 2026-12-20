@@ -105,6 +105,8 @@ export class InfraStack extends cdk.Stack {
       name: 'mehfil',
       platform: 'WEB',
       customRules: [
+        // DECISION #61: /about serves the landing's about.html (the other pages are linked as .html).
+        { source: '/about', target: '/about.html', status: '200' },
         { source: '/app', target: '/app/', status: '301' },
         // SPA routes under /app (no dot in the last segment) → the app; real files (/app/assets/x.js) are served as-is.
         { source: '</^\\/app\\/[^.]*$/>', target: '/app/index.html', status: '200' },

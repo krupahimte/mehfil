@@ -474,3 +474,14 @@ h1, h2, h3, .desk__version, .plan__title, .statement, .next p { font-variant-num
 .flight--3d:not(.flight--live) .flight__sticky { display: flex; flex-direction: column; }
 .flight--3d:not(.flight--live) .flight__stage { position: relative; order: 2; height: min(90svh, 720px, 110vw); }
 .flight--3d:not(.flight--live) .hall3d__floor { left: 50%; top: 50%; }
+
+/* About (DECISION #61): one screen, three paragraphs at a reading width; heading beside the text on wide screens. */
+.about { padding-block: calc(var(--nav-h) + var(--space-2xl)) var(--space-xl); }
+.about .container { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--space-xl) var(--gap-columns); align-items: start; }
+.about h1 { max-width: 14ch; font-size: clamp(2.4rem, 2.6vw + 1rem, 4rem); text-wrap: balance; }
+.about__body { display: grid; gap: var(--space-md); max-width: 62ch; font-size: 1.125rem; color: var(--color-ink-2); text-wrap: pretty; }
+.about__next { grid-column: 1 / -1; padding-block: var(--space-lg) 0; }
+@media (max-width: 60rem) {
+  .about .container { grid-template-columns: minmax(0, 1fr); }
+  .about h1 { max-width: 18ch; }
+}
