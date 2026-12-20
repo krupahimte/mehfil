@@ -58,3 +58,14 @@ describe('paste a guest list', () => {
     expect(r.errors).toEqual(['Line 3: "Ravi Shah" appears twice in the list. Add something to tell them apart (a middle name or "Jr").', 'Line 4 (Anil Das): "keep apart from Ravi Sha" doesn\'t match any guest\'s name.']);
   });
 });
+
+describe('the downloadable template (#65 G3)', () => {
+  it('reads back cleanly: three guests, two households, the feud resolved', async () => {
+    const { TEMPLATE_ROWS } = await import('../src/components/AddGuide');
+    const r = parseGuestList(TEMPLATE_ROWS.map((row) => row.join(',')).join('\r\n'), []);
+    expect(r.errors).toEqual([]);
+    expect(r.guests.map((g) => g.name)).toEqual(['Asha Rao', 'Vikram Rao', 'Sunil Gill']);
+    expect(r.households).toBe(2);
+    expect(r.guests[1]!.incompatibleWith).toEqual([r.guests[2]!.guestId]);
+  });
+});

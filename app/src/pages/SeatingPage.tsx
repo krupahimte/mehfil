@@ -6,6 +6,7 @@ import { DndContext, DragOverlay, KeyboardSensor, PointerSensor, useSensor, useS
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { Link, useParams } from 'react-router';
+import { AddGuide } from '../components/AddGuide';
 import { Button } from '../components/Button';
 import { DetailPanel } from '../components/DetailPanel';
 import { DiffPanel } from '../components/DiffPanel';
@@ -88,6 +89,18 @@ export function SeatingPage() {
           <Link to="/weddings" className="text-ink-2 no-underline hover:text-gold-text focus-visible:outline-2 focus-visible:outline-focus">
             Your weddings
           </Link>
+          {load.kind === 'ready' && (
+            <a
+              href="#how-to"
+              onClick={() => {
+                const d = document.getElementById('how-to') as HTMLDetailsElement | null;
+                if (d) d.open = true;
+              }}
+              className="hidden text-ink-2 no-underline hover:text-gold-text focus-visible:outline-2 focus-visible:outline-focus sm:inline"
+            >
+              How to add guests
+            </a>
+          )}
           <Link to="/new" className="rounded-full px-4 py-2 text-ink no-underline shadow-[inset_0_0_0_1.5px_var(--color-ink-2)] hover:shadow-[inset_0_0_0_1.5px_var(--color-gold-line)] focus-visible:outline-2 focus-visible:outline-focus">
             Start a new wedding
           </Link>
@@ -508,6 +521,11 @@ function Ready({ state: server, refresh }: { state: WeddingState; refresh: () =>
       </div>
 
       <div className="mt-10">
+        {/* #65 G3: open by itself on an empty wedding, folded away once there are guests. */}
+        <AddGuide open={guests.length === 0} />
+      </div>
+
+      <div className="mt-6">
         <GuestEditor
           guests={guests}
           tables={state.tables}
