@@ -12,6 +12,8 @@ import { defineConfig } from 'vitest/config';
 const shared = fileURLToPath(new URL('../shared/seating/src', import.meta.url));
 
 export default defineConfig({
+  // Served under /app/ so one Amplify site holds the landing (/) and the app (/app/), DECISION #52.
+  base: '/app/',
   plugins: [react(), tailwindcss()],
   server: {
     port: 5173,

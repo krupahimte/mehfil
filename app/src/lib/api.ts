@@ -30,6 +30,9 @@ export async function post<T>(path: string, body: unknown): Promise<T> {
     throw new ApiError(res.status, 'BAD_RESPONSE', `The server sent something that is not JSON (HTTP ${res.status})`);
   }
   if (!res.ok) {
+    if ([502, 503, 504].includes(res.status) && !(data as { error?: unknown } | null)?.error) {
+      throw new ApiError(res.status, 'UNREACHABLE', 'Could not reach the Mehfil server. Is the devServer running?');
+    }
     const e = (data as { error?: { code?: string; message?: string; details?: unknown } } | null)?.error;
     throw new ApiError(res.status, e?.code ?? 'HTTP_ERROR', e?.message ?? `HTTP ${res.status}`, e?.details);
   }

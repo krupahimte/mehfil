@@ -205,6 +205,7 @@
         <li><a class="door" href="seating.html"><h3>How it seats</h3><p>54 grandparents seated, none by the entrance. Five feuds kept a table apart.</p><span class="door__go">Read the rules</span></a></li>
         <li><a class="door" href="late.html"><h3>Late RSVPs</h3><p>A family of five says yes after the plan is approved. Six guests move, not 232.</p><span class="door__go">See what moved</span></a></li>
         <li><a class="door" href="demo.html"><h3>Try Mehfil</h3><p>Seat the demo wedding yourself, then add the late family.</p><span class="door__go">Open the demo page</span></a></li>
+        <li><a class="door" href="/app/new" data-app-link><h3>Start a new wedding</h3><p>Your own empty hall of 42 tables. Add your guests a family at a time, and approve every plan.</p><span class="door__go">Open the app</span></a></li>
       </ul>
     </div>
   </section>
@@ -233,7 +234,7 @@
 <script src="vendor/mehfil-solver.js"></script>
 <script src="seats.js"></script>
 <script src="hall3d.js"></script>
-<script>window.hallmarkSlots = (m) => { for (const [k, v] of Object.entries(m)) { const s = document.querySelector(`[data-slot="${k}"]`); if (!s) continue; const im = new Image(); im.src = typeof v === 'string' ? v : v.src; im.alt = (typeof v === 'object' && v.alt) || s.dataset.alt || ''; s.querySelectorAll(':scope > img').forEach((o) => o.remove()); s.prepend(im); } };
+<script>window.photoSlots = (m) => { for (const [k, v] of Object.entries(m)) { const s = document.querySelector(`[data-slot="${k}"]`); if (!s) continue; const im = new Image(); im.src = typeof v === 'string' ? v : v.src; im.alt = (typeof v === 'object' && v.alt) || s.dataset.alt || ''; s.querySelectorAll(':scope > img').forEach((o) => o.remove()); s.prepend(im); } };
 document.querySelectorAll('[data-slot] img').forEach((i) => { if (i.complete && !i.naturalWidth) i.remove(); else i.addEventListener('error', () => i.remove(), { once: true }); });</script>
 </body>
 </html>

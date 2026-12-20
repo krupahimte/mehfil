@@ -32,6 +32,8 @@ const num = (v: string) => Number(v);
 
 // Drafts the family set aside (Reject writes nothing on the server, #40), remembered in this browser.
 const dismissedKey = (w: string) => `mehfil:set-aside:${w}`;
+// Version + creation time: version numbers restart after a reseed, so the number alone could hide a new draft.
+const draftKey = (p: { planVersion: string; createdAt: string }) => `${p.planVersion}@${p.createdAt}`;
 const readDismissed = (w: string): string[] => {
   try {
     return JSON.parse(localStorage.getItem(dismissedKey(w)) ?? '[]') as string[];
@@ -115,7 +117,7 @@ function Ready({ state: server, refresh }: { state: WeddingState; refresh: () =>
   const [dragging, setDragging] = useState<{ householdId: string; label: string } | null>(null);
 
   // The wedding as the family sees it: a set-aside draft is hidden.
-  const state: WeddingState = useMemo(() => (server.draft && dismissed.includes(server.draft.planVersion) ? { ...server, draft: null } : server), [server, dismissed]);
+  const state: WeddingState = useMemo(() => (server.draft && dismissed.includes(draftKey(server.draft)) ? { ...server, draft: null } : server), [server, dismissed]);
   const guests = useMemo(() => mergedGuests(state), [state]);
   const plan = state.draft ?? state.approved;
   const base = plan?.assignment;
@@ -196,7 +198,7 @@ function Ready({ state: server, refresh }: { state: WeddingState; refresh: () =>
       return;
     }
     if (!state.draft) return;
-    const next = [...dismissed, state.draft.planVersion];
+    const next = [...dismissed, draftKey(state.draft)];
     localStorage.setItem(dismissedKey(w), JSON.stringify(next));
     setDismissed(next);
     setNote({ tone: 'info', title: `Draft ${num(state.draft.planVersion)} set aside.`, lines: [state.approved && Object.keys(state.approved.assignment).length ? `Plan ${num(state.approved.planVersion)} stands, unchanged.` : 'Nothing is seated yet.'] });

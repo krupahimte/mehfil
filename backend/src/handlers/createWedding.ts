@@ -11,10 +11,8 @@ import { TransactWriteCommand } from '@aws-sdk/lib-dynamodb';
 import { docClient } from '../lib/db.js';
 import { apiHandler } from '../lib/handler.js';
 import { HttpError, callerSub, json, parseBody } from '../lib/http.js';
-import { type PlanItem, padVersion } from '../lib/plans.js';
-import { validate } from '../lib/seating.js';
 import { tableNames } from '../lib/tables.js';
-import { HALL_TABLES } from '../lib/venue.js';
+import { emptyHallPlan, HALL_TABLES } from '../lib/venue.js';
 
 export const NAME_MAX = 80;
 export const DEFAULT_NAME = 'Our wedding';
@@ -35,22 +33,7 @@ export const handler = apiHandler('createWedding', async (event) => {
   const now = new Date().toISOString();
   const tables = HALL_TABLES.map((t) => ({ ...t }));
 
-  // The empty plan is scored by the same validator as every other plan, so the stored numbers are never made up.
-  const check = validate({ tables, guests: [] }, {});
-  const plan: PlanItem = {
-    weddingId,
-    planVersion: padVersion(1),
-    status: 'APPROVED',
-    source: 'CREATE',
-    assignment: {},
-    softScore: check.softScore,
-    breakdown: check.breakdown,
-    createdBy: userSub,
-    createdAt: now,
-    basedOnVersion: null,
-    approvedBy: userSub,
-    approvedAt: now,
-  };
+  const plan = emptyHallPlan(weddingId, userSub, now);
 
   const names = tableNames();
   await docClient().send(

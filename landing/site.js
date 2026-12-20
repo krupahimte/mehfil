@@ -3,6 +3,11 @@ document.documentElement.classList.add('js');
 // and the plan's highlighted tables on How it seats.
 // All of it stays off under "reduce motion"; every page is complete without this file.
 (() => {
+  // App links (/app/...): one site in AWS (Amplify serves the landing at / and the app at /app/, DECISION #52).
+  // In local preview the landing (:5180) and the app's Vite server (:5173) are separate, so point the links there.
+  if (location.port === '5180') {
+    for (const a of document.querySelectorAll('a[data-app-link]')) a.href = `http://localhost:5173${a.getAttribute('href')}`;
+  }
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
   let lenis = null;
   const startLenis = () => {
