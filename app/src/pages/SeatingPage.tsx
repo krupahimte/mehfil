@@ -6,21 +6,27 @@ import { DndContext, DragOverlay, KeyboardSensor, PointerSensor, useSensor, useS
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { Link, useParams } from 'react-router';
+import { AddGuide } from '../components/AddGuide';
+import { SignOutButton } from '../components/SignOutButton';
+import { ownWeddingPath } from '../lib/auth';
 import { Button } from '../components/Button';
 import { DetailPanel } from '../components/DetailPanel';
 import { DiffPanel } from '../components/DiffPanel';
 import { Hall, HallLegend } from '../components/Hall';
 import { HouseholdForm } from '../components/HouseholdForm';
+import { GuestEditor } from '../components/GuestEditor';
+import { ImportPanel } from '../components/ImportPanel';
 import { Notice, type NoticeTone } from '../components/Notice';
 import { RulePanel } from '../components/RulePanel';
 import { Toast } from '../components/Toast';
 import { TradeoffCard } from '../components/TradeoffCard';
 import { ApiError, api, type WeddingState } from '../lib/api';
 import { cn } from '../lib/cn';
-import { refusalLines } from '../lib/refusal';
+import { describeEdit, editChanges, feudsOf } from '../lib/guestEdit';
+import { infeasibleLines, refusalLines } from '../lib/refusal';
 import { checklist, tradeoffs, warmFacts } from '../lib/rules';
 import { type Assignment, type Guest, type GuestRef, type InfeasibilityReason, type SolveResult, type VenueTable, type Violation, validate } from '../lib/seating';
-import { seatsByTable } from '../lib/seats';
+import { seatsByTable, units } from '../lib/seats';
 import { mergedGuests, moveHousehold, validationRequest } from '../lib/working';
 
 type Load = { kind: 'loading' } | { kind: 'error'; error: ApiError } | { kind: 'ready'; state: WeddingState };
@@ -52,38 +58,54 @@ const readDismissed = (w: string): string[] => {
   }
 };
 
-export function SeatingPage() {
-  const { weddingId = '' } = useParams();
+export function SeatingPage({ demo = false }: { demo?: boolean }) {
+  const { weddingId: param = '' } = useParams();
+  // #65 G1: /demo shows the Patil wedding read-only, with no account (POST /seating/demo).
+  const weddingId = demo ? 'demo' : param;
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
 
   const refresh = useCallback(async () => {
-    const state = await api.state(weddingId);
+    const state = demo ? await api.demo() : await api.state(weddingId);
     setLoad({ kind: 'ready', state });
     return state;
-  }, [weddingId]);
+  }, [weddingId, demo]);
 
   useEffect(() => {
     let live = true;
     setLoad({ kind: 'loading' });
-    api.state(weddingId).then(
+    (demo ? api.demo() : api.state(weddingId)).then(
       (state) => live && setLoad({ kind: 'ready', state }),
       (e: unknown) => live && setLoad({ kind: 'error', error: asApiError(e) }),
     );
     return () => {
       live = false;
     };
-  }, [weddingId]);
+  }, [weddingId, demo]);
 
   return (
     <div className="mx-auto max-w-[1360px] px-5 pb-24 sm:px-10">
       <header className="flex items-center justify-between py-6">
-        <Link to="/" className="font-display text-2xl text-ink no-underline focus-visible:outline-2 focus-visible:outline-focus">
+        <Link to="/weddings" className="font-display text-2xl text-ink no-underline focus-visible:outline-2 focus-visible:outline-focus">
           Mehfil
         </Link>
         <nav className="flex items-center gap-5 text-sm">
-          <Link to="/" className="text-ink-2 no-underline hover:text-gold-text focus-visible:outline-2 focus-visible:outline-focus">
-            The Patil wedding
+          {/* #63: every wedding you're in, not just the demo (/ still opens the demo for the landing's links). */}
+          <Link to="/weddings" className="text-ink-2 no-underline hover:text-gold-text focus-visible:outline-2 focus-visible:outline-focus">
+            Your weddings
           </Link>
+          {load.kind === 'ready' && !demo && (
+            <a
+              href="#how-to"
+              onClick={() => {
+                const d = document.getElementById('how-to') as HTMLDetailsElement | null;
+                if (d) d.open = true;
+              }}
+              className="hidden text-ink-2 no-underline hover:text-gold-text focus-visible:outline-2 focus-visible:outline-focus sm:inline"
+            >
+              How to add guests
+            </a>
+          )}
+          {!demo && <SignOutButton />}
           <Link to="/new" className="rounded-full px-4 py-2 text-ink no-underline shadow-[inset_0_0_0_1.5px_var(--color-ink-2)] hover:shadow-[inset_0_0_0_1.5px_var(--color-gold-line)] focus-visible:outline-2 focus-visible:outline-focus">
             Start a new wedding
           </Link>
@@ -92,7 +114,7 @@ export function SeatingPage() {
 
       {load.kind === 'loading' && <p className="py-24 text-center text-muted">Opening the wedding…</p>}
       {load.kind === 'error' && <LoadError error={load.error} />}
-      {load.kind === 'ready' && <Ready key={weddingId} state={load.state} refresh={refresh} />}
+      {load.kind === 'ready' && <Ready key={weddingId} state={load.state} refresh={refresh} demo={demo} />}
     </div>
   );
 }
@@ -113,7 +135,7 @@ interface LastRun {
   result: SolveResult;
 }
 
-function Ready({ state: server, refresh }: { state: WeddingState; refresh: () => Promise<WeddingState> }) {
+function Ready({ state: server, refresh, demo }: { state: WeddingState; refresh: () => Promise<WeddingState>; demo: boolean }) {
   const w = server.weddingId;
   // The tab names the wedding that is open (DECISION #62).
   useEffect(() => {
@@ -127,7 +149,8 @@ function Ready({ state: server, refresh }: { state: WeddingState; refresh: () =>
   // The trade-off card after Solve (DECISION #58), and whether "See details" opened the side panel's list.
   const [card, setCard] = useState(false);
   const [warmOpen, setWarmOpen] = useState(false);
-  const [busy, setBusy] = useState<'solve' | 'approve' | 'add' | null>(null);
+  const [busy, setBusy] = useState<'solve' | 'approve' | 'add' | 'import' | 'edit' | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [refused, setRefused] = useState<string | null>(null);
   // The snap-back toast (DECISION #59); `key` restarts its timer when another drag is refused.
   const [toast, setToast] = useState<{ key: number; lines: string[] } | null>(null);
@@ -201,7 +224,7 @@ function Ready({ state: server, refresh }: { state: WeddingState; refresh: () =>
       setNote({ tone: 'ok', title: `Draft plan ${num(r.planVersion)}: ${Object.keys(r.result.assignment ?? {}).length} guests seated, ${r.validation.hardViolations.length} rules broken.`, lines: [`Solved in ${Math.round(r.result.stats.ms)} ms. Look it over, move households if you like, then approve it.`] });
     } catch (e) {
       const err = asApiError(e);
-      if (err.code === 'INFEASIBLE') setNote({ tone: 'error', title: 'These guests can’t all be seated by the rules.', lines: ((err.details as InfeasibilityReason[] | undefined) ?? []).map((d) => d.message) });
+      if (err.code === 'INFEASIBLE') setNote({ tone: 'error', title: 'These guests can’t all be seated by the rules.', lines: infeasibleLines(err.details as InfeasibilityReason[] | undefined, guests) });
       else fail('Solve didn’t work.', e);
     } finally {
       setBusy(null);
@@ -252,11 +275,70 @@ function Ready({ state: server, refresh }: { state: WeddingState; refresh: () =>
       setNote({ tone: 'ok', title: `Draft plan ${num(r.planVersion)}: ${add.length} ${add.length === 1 ? 'guest' : 'guests'} seated.`, lines: [`${m?.moved ?? 0} already-seated ${m?.moved === 1 ? 'guest moves' : 'guests move'}. Approve to add them to the guest list, or set the draft aside.`] });
     } catch (e) {
       const err = asApiError(e);
-      if (err.code === 'INFEASIBLE') setNote({ tone: 'error', title: 'There’s no room for them by the rules.', lines: ((err.details as InfeasibilityReason[] | undefined) ?? []).map((d) => d.message) });
+      if (err.code === 'INFEASIBLE') setNote({ tone: 'error', title: 'There’s no room for them by the rules.', lines: infeasibleLines(err.details as InfeasibilityReason[] | undefined, [...guests, ...add]) });
       else fail('The households were not added.', e);
     } finally {
       setBusy(null);
     }
+  }
+
+  /** Gap "edit" (#63): a changed or removed guest becomes a late-RSVP draft, approved like any other. */
+  async function editGuest(upsert: Guest[], decline: string[], title: string) {
+    setBusy('edit');
+    setNote(null);
+    try {
+      const r = await api.rsvpLate(w, upsert, decline);
+      setLast({ planVersion: r.planVersion, result: r.result });
+      setEdited(null);
+      setEditingId(null);
+      await refresh();
+      const m = r.result.movement;
+      setNote({ tone: 'ok', title: `Draft plan ${num(r.planVersion)}: ${title}`, lines: [`${m?.moved ?? 0} already-seated ${m?.moved === 1 ? 'guest moves' : 'guests move'}. Approve to keep it, or set the draft aside.`] });
+      window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    } catch (e) {
+      const err = asApiError(e);
+      if (err.code === 'INFEASIBLE') setNote({ tone: 'error', title: 'That change can’t be seated by the rules.', lines: infeasibleLines(err.details as InfeasibilityReason[] | undefined, guests) });
+      else fail('The change was not made.', e);
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  function saveEdit(before: Guest, after: Guest) {
+    const what = describeEdit(before, after, (id) => tableById.get(id)?.label ?? id, (hid) => guests.filter((g) => g.householdId === hid && g.rsvp !== 'DECLINED').map((g) => g.name));
+    const feudsChanged = feudsOf(guests, before.guestId).join() !== [...after.incompatibleWith].sort().join();
+    if (what.length === 0 && !feudsChanged) {
+      setNote({ tone: 'info', title: `Nothing changed for ${before.name}.` });
+      return;
+    }
+    void editGuest(editChanges(guests, before, after), [], `${after.name}: ${[...what, ...(feudsChanged ? ['who they’re kept apart from'] : [])].join(', ')}.`);
+  }
+
+  function editFromPanel(guestId: string) {
+    setEditingId(guestId);
+    requestAnimationFrame(() => {
+      const el = document.getElementById('guest-editor');
+      el?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+      el?.focus({ preventScroll: true });
+    });
+  }
+
+  /** DECISION #64: store the pasted list in one call, then seat everyone as a draft to approve. */
+  async function importList(add: Guest[]) {
+    setBusy('import');
+    setNote(null);
+    try {
+      await api.importGuests(w, add);
+      await refresh();
+    } catch (e) {
+      fail('The list was not added.', e);
+      setBusy(null);
+      return;
+    }
+    setFormKey((k) => k + 1);
+    setBusy(null);
+    window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    await solve();
   }
 
   function onDragStart(e: DragStartEvent) {
@@ -273,7 +355,13 @@ function Ready({ state: server, refresh }: { state: WeddingState; refresh: () =>
     const from = e.active.data.current?.from as string | undefined;
     const draggedGuestId = e.active.data.current?.guestId as string | undefined;
     const to = e.over?.data.current?.tableId as string | undefined;
-    if (!hid || !to || to === from || !working || !validation) return;
+    if (!hid || !to || !from) return;
+    tryMove(hid, from, to, draggedGuestId ?? '');
+  }
+
+  /** Drag and "Move to table" (#63) go through the same check: the validator decides, a refusal snaps back. */
+  function tryMove(hid: string, from: string, to: string, draggedGuestId: string) {
+    if (to === from || !working || !validation) return;
     const next = moveHousehold(working, guests, hid, to);
     const check = validate(request, next);
     const label = tableById.get(to)?.label ?? to;
@@ -283,14 +371,14 @@ function Ready({ state: server, refresh }: { state: WeddingState; refresh: () =>
       // sentences (#59), wherever the page is scrolled.
       setRefused(to);
       window.setTimeout(() => setRefused(null), 2400);
-      const lines = refusalLines({ tables: state.tables, guests, before: working, violations: check.hardViolations, existing: validation.hardViolations, draggedGuestId: draggedGuestId ?? '', householdId: hid, to });
+      const lines = refusalLines({ tables: state.tables, guests, before: working, violations: check.hardViolations, existing: validation.hardViolations, draggedGuestId, householdId: hid, to });
       setToast((t) => ({ key: (t?.key ?? 0) + 1, lines }));
       return;
     }
     setEdited(next);
     setSelected(to);
     const delta = check.softScore - validation.softScore;
-    setNote({ tone: 'ok', title: `Moved the ${surname} household to ${label}.`, lines: [`No rule broken. Comfort score ${validation.softScore.toFixed(1)} → ${check.softScore.toFixed(1)} (${delta > 0 ? 'worse' : delta < 0 ? 'better' : 'same'}). Approve to keep it.`] });
+    setNote({ tone: 'ok', title: `Moved the ${surname} household to ${label}.`, lines: [`No rule broken. Comfort score ${validation.softScore.toFixed(1)} → ${check.softScore.toFixed(1)} (${delta > 0 ? 'worse' : delta < 0 ? 'better' : 'same'}). ${demo ? 'This is the demo, so it isn’t saved.' : 'Approve to keep it.'}`] });
   }
 
   const count = (r: string) => guests.filter((g) => g.rsvp === r).length;
@@ -305,6 +393,20 @@ function Ready({ state: server, refresh }: { state: WeddingState; refresh: () =>
   const selectedTable = selected ? tableById.get(selected) : undefined;
   const seatedHere = selected && shown ? (seatsByTable(shown, showingBefore ? state.guests : guests, state.tables).get(selected) ?? []) : [];
   const show = useMemo(() => showFor(view, moved), [view, moved]);
+  const seatOf = useMemo(() => new Map(Object.entries(shown ?? {})), [shown]);
+  // Free seat units per table in the plan on screen, for the "Move to table" list (#63).
+  const freeSeats = useMemo(() => {
+    const byTable = shown ? seatsByTable(shown, showingBefore ? state.guests : guests, state.tables) : new Map<string, Guest[]>();
+    return new Map(state.tables.map((t) => [t.tableId, t.seatUnits - (byTable.get(t.tableId) ?? []).reduce((n, g) => n + units(g), 0)]));
+  }, [shown, showingBefore, state.guests, guests, state.tables]);
+
+  /** On a phone the side panel sits under the hall: bring it into view, or the tap seems to do nothing (#63). */
+  function selectTable(id: string) {
+    setSelected(id);
+    if (window.matchMedia('(max-width: 1023px)').matches) {
+      requestAnimationFrame(() => document.getElementById('table-head')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }));
+    }
+  }
   const blocked = state.approved ? null : 'Approve a seating plan first: new households are seated around the approved plan.';
 
   const traded = hasPlan && working ? tradeoffs(state.tables, guests, working) : null;
@@ -332,6 +434,11 @@ function Ready({ state: server, refresh }: { state: WeddingState; refresh: () =>
 
   return (
     <DndContext sensors={sensors} onDragStart={onDragStart} onDragEnd={onDragEnd} onDragCancel={() => setDragging(null)}>
+      {demo && (
+        <p role="note" className="mt-2 rounded-xl bg-paper-2 px-5 py-3 text-ink-2 shadow-[inset_0_0_0_1.5px_var(--color-gold-line)]">
+          <strong className="font-semibold text-ink">This is the demo wedding.</strong> 400 made-up guests with real family rules. Open a table, filter the hall, try moving a household: nothing you do here is saved.
+        </p>
+      )}
       <section className="pt-4 pb-8">
         <h1 className="text-[clamp(2.75rem,5vw+1rem,5.25rem)] text-ink">{state.weddingName ?? 'Your wedding'}</h1>
         {DEMO_DETAILS[w] && (
@@ -360,7 +467,20 @@ function Ready({ state: server, refresh }: { state: WeddingState; refresh: () =>
             )}
           </div>
           <div className="flex flex-wrap gap-3">
-            {canApprove && (
+            {demo && (
+              // #65 G1: the demo saves nothing; moves stay in this browser until undone.
+              <>
+                {edited && (
+                  <Button variant="line" onClick={reject}>
+                    Undo my moves
+                  </Button>
+                )}
+                <Link to={ownWeddingPath()} className="inline-flex h-12 items-center rounded-full bg-accent px-6 text-[0.95rem] font-semibold text-accent-ink no-underline hover:bg-accent-2 focus-visible:outline-2 focus-visible:outline-focus">
+                  Plan your own wedding
+                </Link>
+              </>
+            )}
+            {!demo && canApprove && (
               <>
                 <Button onClick={approve} disabled={busy !== null || (validation?.hardViolations.length ?? 0) > 0}>
                   {busy === 'approve' ? 'Approving…' : edited ? 'Approve my changes' : 'Approve'}
@@ -370,10 +490,16 @@ function Ready({ state: server, refresh }: { state: WeddingState; refresh: () =>
                 </Button>
               </>
             )}
-            {confirmed.length > 0 && (
+            {!demo && confirmed.length > 0 && (
               <Button variant={canApprove ? 'line' : 'fill'} onClick={solve} disabled={busy !== null}>
                 {busy === 'solve' ? 'Seating…' : hasPlan ? 'Seat everyone from scratch' : `Seat ${confirmed.length} guests`}
               </Button>
+            )}
+            {!demo && state.approved && Object.keys(state.approved.assignment).length > 0 && (
+              // The approved plan for the venue (#63): print / PDF / CSV.
+              <Link to={`/w/${w}/print`} className="inline-flex h-12 items-center rounded-full px-6 text-[0.95rem] font-semibold text-ink no-underline shadow-[inset_0_0_0_1.5px_var(--color-ink-2)] hover:shadow-[inset_0_0_0_1.5px_var(--color-gold-line)] focus-visible:outline-2 focus-visible:outline-focus">
+                Print the approved plan
+              </Link>
             )}
           </div>
         </div>
@@ -400,15 +526,15 @@ function Ready({ state: server, refresh }: { state: WeddingState; refresh: () =>
               </p>
             </div>
           )}
-          <Hall tables={state.tables} guests={showingBefore ? state.guests : guests} assignment={hasPlan ? shown : undefined} selectedTable={selected} onSelectTable={setSelected} moved={moved} refused={refused} show={show} draggable={hasPlan && busy === null && !showingBefore} glide={lateDraft !== null} />
+          <Hall tables={state.tables} guests={showingBefore ? state.guests : guests} assignment={hasPlan ? shown : undefined} selectedTable={selected} onSelectTable={selectTable} moved={moved} refused={refused} show={show} draggable={hasPlan && busy === null && !showingBefore} glide={lateDraft !== null} />
           <div className="mt-4">
             <HallLegend />
           </div>
         </section>
 
-        <aside className="grid content-start gap-6">
+        <aside className="grid min-w-0 content-start gap-6">
           {selectedTable ? (
-            <DetailPanel table={selectedTable} people={seatedHere} explanations={lastForPlan?.explanations ?? null} handMoved={handMoved} draggable={hasPlan && busy === null} />
+            <DetailPanel table={selectedTable} people={seatedHere} explanations={lastForPlan?.explanations ?? null} handMoved={handMoved} draggable={hasPlan && busy === null && !showingBefore} tables={state.tables} free={freeSeats} onMove={tryMove} onEdit={demo ? undefined : editFromPanel} />
           ) : (
             <p className="rounded-[var(--radius-card)] bg-paper-2 p-6 text-ink-2 shadow-[var(--shadow-card)]">{hasPlan ? 'Pick a table to see who sits there and why. Drag a chair to move that household.' : 'Seat the guests, then pick a table to see who sits there and why.'}</p>
           )}
@@ -417,9 +543,44 @@ function Ready({ state: server, refresh }: { state: WeddingState; refresh: () =>
         </aside>
       </div>
 
+      {demo ? (
+        <section className="mt-10 rounded-[var(--radius-card)] bg-paper-2 p-6 shadow-[var(--shadow-card)] sm:p-8">
+          <h2 className="text-[clamp(1.6rem,1vw+1.2rem,2.2rem)]">Seat your own wedding</h2>
+          <p className="mt-2 max-w-[62ch] text-ink-2">Make an account, name your wedding, pick the size of your hall and paste your guest list from a spreadsheet. Mehfil seats everyone by your family’s rules, and every plan you approve is saved.</p>
+          <Link to={ownWeddingPath()} className="mt-5 inline-flex h-12 items-center rounded-full bg-accent px-6 text-[0.95rem] font-semibold text-accent-ink no-underline hover:bg-accent-2 focus-visible:outline-2 focus-visible:outline-focus">
+            Plan your own wedding
+          </Link>
+        </section>
+      ) : (
+      <>
       <div className="mt-10">
+        {/* #65 G3: open by itself on an empty wedding, folded away once there are guests. */}
+        <AddGuide open={guests.length === 0} />
+      </div>
+
+      <div className="mt-6">
+        <GuestEditor
+          guests={guests}
+          tables={state.tables}
+          seatOf={seatOf}
+          blocked={!state.approved ? 'Approve a seating plan first: changes are seated around the approved plan.' : state.draft || edited ? 'Approve or set aside the plan waiting above first, so its changes aren’t lost.' : null}
+          busy={busy === 'edit'}
+          selectedId={editingId}
+          onSelect={setEditingId}
+          onSave={saveEdit}
+          onRemove={(g) => void editGuest([], [g.guestId], `${g.name} taken off the guest list.`)}
+        />
+      </div>
+
+      <div className="mt-6">
+        <ImportPanel key={`import-${formKey}`} existing={guests} busy={busy === 'import' || busy === 'solve'} onImport={importList} />
+      </div>
+
+      <div className="mt-6">
         <HouseholdForm key={formKey} existing={guests} blocked={blocked} busy={busy === 'add'} onSubmit={addHouseholds} />
       </div>
+      </>
+      )}
 
       {toast && <Toast key={toast.key} lines={toast.lines} onClose={() => setToast(null)} />}
 
@@ -447,10 +608,10 @@ function ViewSwitch({ view, onChange, showMoved }: { view: View; onChange: (v: V
     ...(showMoved ? ([['moved', 'Moved']] as [View, string][]) : []),
   ];
   return (
-    <fieldset className="m-0 flex rounded-full border-0 bg-paper-2 p-1 shadow-[inset_0_0_0_1px_var(--color-rule)]">
+    <fieldset className="m-0 flex max-w-full min-w-0 overflow-x-auto rounded-full border-0 bg-paper-2 p-1 shadow-[inset_0_0_0_1px_var(--color-rule)]">
       <legend className="sr-only">Show</legend>
       {opts.map(([v, label]) => (
-        <label key={v} className={cn('cursor-pointer rounded-full px-4 py-2 text-sm transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-focus', view === v ? 'bg-ink text-paper' : 'text-ink-2 hover:text-ink')}>
+        <label key={v} className={cn('shrink-0 cursor-pointer whitespace-nowrap rounded-full px-3 py-2 text-sm sm:px-4 transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-focus', view === v ? 'bg-ink text-paper' : 'text-ink-2 hover:text-ink')}>
           <input type="radio" name="view" value={v} checked={view === v} onChange={() => onChange(v)} className="sr-only" />
           {label}
         </label>

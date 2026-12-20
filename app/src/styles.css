@@ -53,6 +53,8 @@
 @layer base {
   html { color-scheme: dark; background: var(--color-paper); color: var(--color-ink); font-family: var(--font-body); }
   body { min-height: 100svh; margin: 0; -webkit-font-smoothing: antialiased; }
+  /* The printed plan (#63) is black on white whatever the screen theme; 12 mm margins fit A4 and Letter. */
+  @media print { html { color-scheme: light; background: #fff; color: #000; } @page { margin: 12mm; } }
   h1, h2, h3 { font-family: var(--font-display); font-weight: 600; letter-spacing: -0.01em; line-height: 1.1; }
   :focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; }
   ::selection { background: var(--color-accent); color: var(--color-accent-ink); }

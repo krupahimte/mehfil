@@ -19,7 +19,7 @@ import official from '../../../shared/seating/fixtures/official-400.json' with {
 import { putPlan } from '../lib/plans.js';
 import type { Guest, VenueTable } from '../lib/seating.js';
 import { seedWedding } from '../lib/seed.js';
-import { emptyHallPlan, HALL_TABLES } from '../lib/venue.js';
+import { emptyHallPlan, HALL_TABLES, solvedDemoPlan } from '../lib/venue.js';
 
 export const DEMO_USERS = { patil: 'patil', mehta: 'mehta' } as const;
 export const PATIL_WEDDING = 'W-DEMO';
@@ -60,6 +60,8 @@ export async function handler(event: CloudFormationCustomResourceEvent): Promise
 
   const fixture = official as unknown as { tables: VenueTable[]; guests: Guest[] };
   const patil = await seedWedding({ weddingId: PATIL_WEDDING, tables: fixture.tables, guests: fixture.guests, members: { [patilSub]: 'OWNER' }, weddingName: 'The Patil wedding' });
+  // #65 G1: visitors see the demo without an account and can't solve it, so it starts seated and approved.
+  await putPlan(solvedDemoPlan(PATIL_WEDDING, patilSub, new Date().toISOString(), fixture.tables, fixture.guests));
   await seedWedding({ weddingId: MEHTA_WEDDING, tables: HALL_TABLES, guests: [], members: { [mehtaSub]: 'OWNER' }, weddingName: 'The Mehta wedding' });
   await putPlan(emptyHallPlan(MEHTA_WEDDING, mehtaSub, new Date().toISOString()));
 

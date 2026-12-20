@@ -19,7 +19,8 @@ export default defineConfig({
     port: 5173,
     strictPort: true,
     fs: { allow: ['.', shared] },
-    proxy: { '/seating': { target: 'http://127.0.0.1:3001', changeOrigin: false } },
+    // DEV_API points the proxy at another local devServer (e.g. a second one on DEV_PORT=3002); default :3001.
+    proxy: { '/seating': { target: process.env.DEV_API ?? 'http://127.0.0.1:3001', changeOrigin: false } },
   },
   test: { environment: 'node', testTimeout: 120_000 },
 });

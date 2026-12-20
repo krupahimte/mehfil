@@ -6,7 +6,10 @@ import { seatingHandler } from '../lib/handler.js';
 import { json } from '../lib/http.js';
 import { getPlan, listVersions, readSnapshot } from '../lib/plans.js';
 
-export const handler = seatingHandler('state', async ({ weddingId, weddingName, role }) => {
+export const handler = seatingHandler('state', async ({ weddingId, weddingName, role }) => json(200, await weddingState(weddingId, weddingName, role)));
+
+/** The Seating screen's data for one wedding. Shared with the public demo route (#65 G1), which calls it for W-DEMO only. */
+export async function weddingState(weddingId: string, weddingName: string | null, role: string) {
   // Ordered read (latest first), as the writers do; the version list is read after, so it is never older than the snapshot.
   const { approved, tables, guests } = await readSnapshot(weddingId);
   const versions = await listVersions(weddingId);
@@ -17,7 +20,7 @@ export const handler = seatingHandler('state', async ({ weddingId, weddingName, 
   const newestDraft = [...versions].reverse().find((v) => v.status === 'DRAFT' && (!approved || v.planVersion > approved.planVersion));
   const draft = newestDraft ? ((await getPlan(weddingId, newestDraft.planVersion)) ?? null) : null;
 
-  return json(200, {
+  return {
     weddingId,
     weddingName,
     role,
@@ -26,5 +29,5 @@ export const handler = seatingHandler('state', async ({ weddingId, weddingName, 
     approved: approved ?? null,
     draft,
     versions,
-  });
-});
+  };
+}

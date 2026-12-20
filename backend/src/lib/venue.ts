@@ -5,7 +5,7 @@
 
 import official from '../../../shared/seating/fixtures/official-400.json' with { type: 'json' };
 import { padVersion, type PlanItem } from './plans.js';
-import { type VenueTable, type Zone, validate } from './seating.js';
+import { type Guest, solve, type VenueTable, type Zone, validate } from './seating.js';
 
 export const HALL_TABLES: readonly VenueTable[] = (official.tables as unknown as VenueTable[]).map((t) => ({ ...t }));
 
@@ -67,6 +67,33 @@ export function emptyHallPlan(weddingId: string, userSub: string, now: string, t
     status: 'APPROVED',
     source: 'CREATE',
     assignment: {},
+    softScore: check.softScore,
+    breakdown: check.breakdown,
+    createdBy: userSub,
+    createdAt: now,
+    basedOnVersion: null,
+    approvedBy: userSub,
+    approvedAt: now,
+  };
+}
+
+/**
+ * DECISION #65 G1: the public demo is read-only, so the deploy seed leaves the Patil wedding already seated: the real
+ * solver's plan, scored by the independent validator, stored as APPROVED v000001. Throws if the validator finds a
+ * broken rule (the seed then fails loudly instead of showing visitors a bad plan).
+ */
+export function solvedDemoPlan(weddingId: string, userSub: string, now: string, tables: readonly VenueTable[], guests: readonly Guest[]): PlanItem {
+  const request = { tables: tables.map((t) => ({ ...t })), guests: guests.map((g) => ({ ...g })) };
+  const result = solve(request);
+  if (result.status !== 'OK' || !result.assignment) throw new Error(`solvedDemoPlan: the demo wedding could not be seated (${result.status})`);
+  const check = validate(request, result.assignment);
+  if (check.hardViolations.length > 0) throw new Error(`solvedDemoPlan: the validator rejected the demo plan (${check.hardViolations.length} broken rules)`);
+  return {
+    weddingId,
+    planVersion: padVersion(1),
+    status: 'APPROVED',
+    source: 'SOLVE',
+    assignment: result.assignment,
     softScore: check.softScore,
     breakdown: check.breakdown,
     createdBy: userSub,

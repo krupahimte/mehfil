@@ -19,6 +19,9 @@ export const ROUTES = {
   'rsvp-late': { path: '/seating/rsvp-late', module: './handlers/rsvpLate.js' },
   state: { path: '/seating/state', module: './handlers/state.js' },
   wedding: { path: '/seating/wedding', module: './handlers/createWedding.js' },
+  import: { path: '/seating/import', module: './handlers/importGuests.js' },
+  weddings: { path: '/seating/weddings', module: './handlers/listWeddings.js' },
+  demo: { path: '/seating/demo', module: './handlers/demo.js' },
 } as const;
 export type RouteName = keyof typeof ROUTES;
 
