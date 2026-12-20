@@ -18,7 +18,12 @@ This is what the submission ships. ("Hero 1", the wider wedding orchestration, i
 - **Honest about trade-offs.** 80 warm seats, 96 guests who need warmth. The plan says exactly who didn't get a warm seat and why. Nobody who needs warmth is ever seated by the door.
 - **Minimal re-seating.** When the 5-person Mehta family RSVPs late (one in a wheelchair), the re-solve moves **6** already-seated guests, each with a stated reason. A fresh solve would have moved **232**.
 - **Hand edits, checked live.** Drag a household to another table and the rules are re-checked instantly in the browser. A move that breaks a rule turns red, names the rule (for example *"H3: Ramesh Verma and Suresh Verma can't share a table"*) and snaps back.
-- **Real families, not just the demo.** "Start a new wedding" gives you an empty hall: Small (30 tables), Medium (42, the demo's hall), Large (60), Grand (80), or a custom hall of 10–100 tables with 6–16 seats each. You add guests a household at a time: age, grandparent, warm seat, wheelchair, walker, and who to keep them apart from. You approve each batch.
+- **Try it without an account.** `/app/` opens on two choices: **See the demo wedding** (the Patil wedding, read-only: open tables, filter the hall, try moves; nothing is saved) or **Plan your own wedding**.
+- **Real families, not just the demo.** A family makes an account with their email (a six-digit code confirms it), then starts a wedding with an empty hall: Small (30 tables), Medium (42, the demo's hall), Large (60), Grand (80), or a custom hall of 10–100 tables with 6–16 seats each.
+- **Bring your guest list from a spreadsheet.** "How to add your guests" explains every column and offers a CSV template. Paste the rows from Excel or Google Sheets; every line is checked first ("Line 4 (Anil Das): keep apart from Ravi Sha doesn't match any guest's name") and nothing is half-imported. Or add a few households by hand.
+- **Change anything later.** Find a guest to edit their details, keep them apart from someone, seat them with friends, pin them to a table, or take them off the list. Each change becomes a draft that moves as few people as possible, and you approve it.
+- **Works on a phone.** Tap a table, then "Move to table" (the same rule check as dragging).
+- **Ready for the venue.** Print the approved plan or save it as a PDF: every table, plus an alphabetical "Find your table" list. Or download it as a CSV.
 
 ### The rules
 | Hard rules (never broken) | Soft rules (scored, lower is better) |
@@ -51,9 +56,11 @@ Full specification: [`docs/SEATING_SOLVER_SPEC.md`](docs/SEATING_SOLVER_SPEC.md)
 | Package | Tests | Runs against |
 |---|---|---|
 | `shared/seating` (solver + validator) | **87** passing | Vitest |
-| `backend` (handlers + hall sizes) | **55** passing | Vitest on DynamoDB Local; never skipped. If DynamoDB Local is down, the run fails instead of skipping. The hall tests solve a real guest list in every hall size, from 10 tables of 6 to 100 tables of 16, with 0 broken rules. |
-| `app` (bundle guard + rule checklist + trade-offs + drag refusals + late-RSVP headline) | **27** passing | Builds the production bundle and fails if solver code reaches the browser; checks the checklist's, the trade-off card's, the drag-refusal toast's and the late-RSVP headline's names, tables and counts against the plan, the real validator and a real re-solve |
+| `backend` (handlers + hall sizes + import + public demo) | **66** passing | Vitest on DynamoDB Local; never skipped. If DynamoDB Local is down, the run fails instead of skipping. The hall tests solve a real guest list in every hall size, from 10 tables of 6 to 100 tables of 16, with 0 broken rules. |
+| `app` (bundle guard + rule checklist + trade-offs + drag refusals + late-RSVP headline + list import + guest edits + print/CSV + sign-in) | **49** passing | Builds the production bundle and fails if solver code reaches the browser; checks the checklist's, the trade-off card's, the drag-refusal toast's and the late-RSVP headline's names, tables and counts against the plan, the real validator and a real re-solve; parses pasted lists and the CSV template; checks sign-in requests against a stubbed Cognito |
 | `infra` (CDK template) | **5** passing | Jest on the synthesized CloudFormation template |
+
+**207 tests in all**, from one run of the four suites on 2026-12-20.
 
 ---
 
@@ -63,20 +70,20 @@ Full specification: [`docs/SEATING_SOLVER_SPEC.md`](docs/SEATING_SOLVER_SPEC.md)
 Browser (React + Vite)                 landing page at /, app at /app/
    │  validator runs here on every drag
    ▼
-Amazon API Gateway (HTTP API, v2)      Cognito user pool JWT authorizer → claims.sub
+Amazon API Gateway (HTTP API, v2)      Cognito user pool JWT authorizer → claims.sub (all routes but the read-only demo)
    ▼
-AWS Lambda × 5 (Node.js 24, arm64)     solve · validate (+approve) · rsvp-late · state · wedding
+AWS Lambda × 8 (Node.js 24, arm64)     solve · validate (+approve) · rsvp-late · state · wedding · import · weddings · demo
    ▼
 Amazon DynamoDB × 4                    venue_tables · guests · seating_plans · memberships
 ```
 
-Every handler checks that the caller is a member of the wedding before it reads any wedding data. Another family gets `403`, the same answer as for a wedding that doesn't exist.
+Every handler checks that the caller is a member of the wedding before it reads any wedding data. Another family gets `403`, the same answer as for a wedding that doesn't exist. The one public route, `POST /seating/demo`, takes no input, can only return the demo wedding's approved plan, and writes nothing.
 
 ### AWS services and tools used
 - **AWS SDK for JavaScript v3**: DynamoDB DocumentClient, with conditional writes and `TransactWriteItems` for approvals. The seed function also uses the Cognito and Secrets Manager clients.
 - **AWS Lambda**: the handlers are standard Lambda functions that take API Gateway HTTP API (v2) events. Locally they run unchanged against DynamoDB Local, through a small dev server that builds the same v2 events.
 - **Amazon API Gateway HTTP API (v2)**: the handlers read the caller from `requestContext.authorizer.jwt.claims.sub`, the structure API Gateway's Cognito JWT authorizer produces.
-- **Amazon Cognito**: a user pool with two demo family accounts (`patil`, `mehta`) and no self sign-up.
+- **Amazon Cognito**: a user pool with self sign-up by email (a six-digit code confirms it; password reset by email) and two demo family accounts (`patil`, `mehta`). The app calls Cognito's API directly from its own sign-in page and sends the ID token on every API call.
 - **Amazon DynamoDB**: 4 on-demand tables. Development uses **DynamoDB Local**, Amazon's published Docker image.
 - **AWS Secrets Manager**: the demo password is generated here, never written to git.
 - **AWS Amplify Hosting**: one site, with the landing at `/` and the app at `/app/`.
@@ -84,7 +91,7 @@ Every handler checks that the caller is a member of the wedding before it reads 
 
 ## Deployment status
 
-**Runs locally. The Phase D deploy is prepared as a CDK stack and not yet deployed.** `cdk synth` passes and the 5 template tests pass. All 6 functions (5 routes + the seed) are bundled. When it is deployed, this section will give the URL and the demo sign-in.
+**Runs locally. The deploy is prepared as a CDK stack and not yet deployed.** `cdk synth` passes and the 5 template tests pass. All 9 functions (8 routes + the seed) are bundled. Sign-up and sign-in have been checked against a stubbed Cognito only; the real round trip is checked after the deploy. When it is deployed, this section will give the URL and the demo sign-in.
 
 Deploy steps (once AWS credentials are set):
 ```powershell
@@ -109,43 +116,29 @@ npm --prefix backend run dev
 ```powershell
 npm --prefix app install; npm --prefix app run dev
 ```
-Then open <http://localhost:5173/app/> for the Patil wedding, or <http://localhost:5173/app/new> to start a new wedding. The landing page is static: serve `landing/` with any static server, for example `python -m http.server 5180 --directory landing`.
+Then open <http://localhost:5173/app/>: see the demo wedding, or plan your own (locally there is no sign-in, so it goes straight to your weddings). The landing page is static: serve `landing/` with any static server, for example `python -m http.server 5180 --directory landing`.
 
 Tests: `npm test` in `shared/seating`, `backend` (DynamoDB Local must be running), `app` and `infra`.
 
 ## Known limits
 - **Locally there is no sign-in.** The dev server runs every request as one fixed demo user, and it refuses to start unless the database is local. JWT signatures are checked only in AWS, by API Gateway, before a Lambda runs.
-- **The app does not sign in to Cognito yet.** The Amplify sign-in screen and the bearer token on API calls are the remaining Phase D app work. Until then the deployed API answers `401`.
+- **The session is kept in the browser's localStorage,** so it survives a reload but is readable by any script on the page. Cognito's built-in email sender is used, which has a small daily limit.
 - **Roles are stored but not enforced:** any member of a wedding can approve.
-- **Every table in a hall is the same size.** You pick the number of tables and seats per table; the front row is warm, the back row draughty and the aisle tables step-free. Mixed table sizes and editing single tables are Phase 2.
+- **Every table in a hall is the same size.** You pick the number of tables and seats per table; the front row is warm, the back row draughty and the aisle tables step-free.
+- **The demo can't be solved or approved without an account;** it shows the plan the solver made at deploy time.
 - **"Set draft aside" is remembered per browser.** Rejecting writes nothing to the server, by design, so another browser still shows the draft.
 - **New weddings are rate-limited only by API throttling;** there is no per-user cap yet.
 - **Explanations are not stored.** They come back with each solve but are not saved with the plan, so they don't appear after a reload.
 
-## Phase 2: spreadsheet (CSV) import
-Families keep guest lists in Excel or Google Sheets. Today guests are added household by household in the app. Bulk import is the next step, with this schema (one row per guest):
-
-| Column | Required | Values | Maps to |
-|---|---|---|---|
-| `name` | yes | text | `name` |
-| `family` | yes | any label; same label = same household | `householdId` |
-| `side` | yes | `bride` / `groom` / `both` | `side` |
-| `age` | no | 0–120 | `age` (≥ 70 needs warmth) |
-| `grandparent` | no | `yes` / blank | `role = GRANDPARENT` (needs warmth) |
-| `needs_warm_seat` | no | `yes` / blank | `needsWarmth` |
-| `wheelchair` | no | `yes` / blank | `wheelchair` (takes 2 seat units, step-free table) |
-| `walker` | no | `yes` / blank | `mobilityLimited` (prefers step-free) |
-| `rsvp` | yes | `coming` / `pending` / `declined` | `rsvp` |
-| `keep_apart_from` | no | names, separated by `;` | `incompatibleWith` (symmetric) |
-
-The import would be validated row by row ("Row 37: *keep_apart_from* names Suresh Varma; no such guest"). It would then go through the same draft → approve flow as everything else.
+## Next: a hall editor
+Real venues aren't a uniform grid. The next step is editing single tables: their size, where they stand, whether they're warm, draughty or step-free, and mixed table sizes in one hall. The solver already takes any list of tables, so this is app and API work only.
 
 ## Repository
 | Folder | What |
 |---|---|
 | `shared/seating` | Solver, re-solver, independent validator, explanations, fixtures |
 | `backend` | Lambda handlers, DynamoDB access, local dev server, AWS seed function |
-| `app` | React + Vite app (Seating screen) |
+| `app` | React + Vite app (gate, sign-in, weddings, Seating screen, print) |
 | `landing` | Static landing site |
 | `infra` | AWS CDK stack |
 | `docs` | The seating solver specification |

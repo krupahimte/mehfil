@@ -1,5 +1,5 @@
-// Routes (#50.3): / opens the seeded Patil wedding (the default demo state, HANDOVER §6/§12); /w/:weddingId opens any
-// wedding the caller is a member of; /new starts a new one. All under /app (DECISION #52).
+// Routes (#65): / is the gate (the demo or your own); /demo is the Patil wedding read-only with no account; /signin;
+// /weddings, /new, /w/:weddingId and its print view need a signed-in family (off locally). All under /app (DECISION #52).
 import type { ReactNode } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router';
 import { authEnabled, currentSession, signInPath } from './lib/auth';
@@ -12,8 +12,8 @@ import { SignInPage } from './pages/SignInPage';
 
 export const DEMO_WEDDING = 'W-DEMO';
 
-/** DECISION #62: the same line as the landing footers; the count is a fresh run of all four suites (87 + 55 + 27 + 5). */
-export const PROOF_LINE = 'Deterministic solver · independent validator · brute-force verified · 174 tests';
+/** DECISION #62: the same line as the landing footers; the count is a fresh run of all four suites (87 + 66 + 49 + 5, 2026-12-20). */
+export const PROOF_LINE = 'Deterministic solver · independent validator · brute-force verified · 207 tests';
 
 /** #65 G2: a page for signed-in families; anyone else goes to sign-in and comes back. Off in local development. */
 function SignedIn({ children }: { children: ReactNode }) {
