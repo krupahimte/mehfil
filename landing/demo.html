@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Try Mehfil: seat the demo wedding</title>
+<meta name="description" content="Run the Mehfil seating solver in your browser: seat 400 guests, see why each sits where they do, add a late family, approve.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Instrument+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/lenis.css">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+
+<header class="nav-wrap">
+  <nav class="nav" aria-label="Main">
+    <a class="wordmark" href="index.html" aria-label="Mehfil, home">Mehfil</a>
+    <ul class="nav__links">
+      <li><a href="seating.html">How it seats</a></li>
+      <li><a href="late.html">Late RSVPs</a></li>
+    </ul>
+    <details class="nav__menu">
+      <summary>Menu</summary>
+      <ul>
+        <li><a href="index.html">Home</a></li>
+        <li><a href="seating.html">How it seats</a></li>
+        <li><a href="late.html">Late RSVPs</a></li>
+        <li><a href="demo.html" aria-current="page">Try Mehfil</a></li>
+      </ul>
+    </details>
+    <a class="btn btn--line btn--sm" href="demo.html" aria-current="page">Try Mehfil</a>
+  </nav>
+</header>
+
+<main id="top">
+  <section class="page-head page-head--app" aria-labelledby="demo-head">
+    <div class="container">
+      <h1 id="demo-head">Seat the demo wedding yourself.</h1>
+      <p class="lead">Mehfil’s real solver runs here, in your browser, on 412 made-up invitations.</p>
+    </div>
+  </section>
+
+  <section class="app" aria-label="Mehfil" data-app>
+    <div class="container app__grid">
+      <div class="desk">
+        <div class="desk__status" aria-live="polite">
+          <p class="desk__version" data-version>No plan yet</p>
+          <dl class="stats" data-stats hidden>
+            <div><dt>Seated</dt><dd data-stat="seated"></dd></div>
+            <div><dt>Rules broken</dt><dd data-stat="broken"></dd></div>
+            <div><dt>Warm seats</dt><dd data-stat="warm"></dd></div>
+            <div><dt>Solved in</dt><dd data-stat="ms"></dd></div>
+          </dl>
+          <p class="desk__note" data-note></p>
+        </div>
+
+        <div class="desk__step" data-step="seat">
+          <h2>Seat the guests</h2>
+          <p>400 confirmed guests, 144 families, 5 feuds, 42 tables.</p>
+          <button class="btn btn--fill" type="button" data-act="seat">Seat 400 guests</button>
+        </div>
+
+        <div class="desk__step" data-step="review" hidden>
+          <h2 data-review-head>Draft plan</h2>
+          <p data-review-text></p>
+          <ol class="moves" data-moves hidden></ol>
+          <div class="actions">
+            <button class="btn btn--fill" type="button" data-act="approve">Approve</button>
+            <button class="btn btn--line" type="button" data-act="reject">Reject</button>
+          </div>
+        </div>
+
+        <div class="desk__step" data-step="change" hidden>
+          <h2>Then something changes</h2>
+          <div class="late">
+            <p><strong>The Mehtas say yes late.</strong> Five guests; Dadaji is 82 and uses a wheelchair.</p>
+            <button class="btn btn--fill" type="button" data-act="late">Seat the Mehtas</button>
+          </div>
+          <form class="edit" data-edit>
+            <p><strong>Or change one guest.</strong></p>
+            <label class="field"><span>Guest</span><input type="text" list="guest-names" autocomplete="off" required placeholder="Start typing a name" data-edit-name></label>
+            <datalist id="guest-names" data-names></datalist>
+            <label class="field"><span>RSVP</span>
+              <select data-edit-rsvp><option value="CONFIRMED">Coming</option><option value="PENDING">Not answered</option><option value="DECLINED">Not coming</option></select></label>
+            <label class="check"><input type="checkbox" data-edit-wheelchair> Uses a wheelchair</label>
+            <label class="check"><input type="checkbox" data-edit-warm> Needs a warm seat</label>
+            <p class="field-hint" data-warm-why hidden>Grandparents and guests aged 70 or more always count as needing warmth.</p>
+            <p class="field-error" data-edit-error hidden></p>
+            <button class="btn btn--line" type="submit">Re-seat with this change</button>
+          </form>
+          <div class="late">
+            <p><strong>Or rebalance.</strong> Re-seats only move the guests they must; a fresh solve may move many, to free warm seats.</p>
+            <button class="btn btn--line" type="button" data-act="fresh">Seat everyone from scratch</button>
+          </div>
+        </div>
+
+        <div class="desk__step" data-history hidden>
+          <h2>Approved plans</h2>
+          <ol class="history" data-history-list></ol>
+          <button class="btn btn--line btn--sm" type="button" data-act="reset">Start over</button>
+        </div>
+
+        <noscript><p class="desk__note">Turn on JavaScript to run the solver. The pages How it seats and Late RSVPs show its results without it.</p></noscript>
+      </div>
+
+      <div class="floor">
+        <div class="floor__head">
+          <h2>The hall</h2>
+          <fieldset class="views" data-views>
+            <legend class="visually-hidden">Show</legend>
+            <label><input type="radio" name="view" value="all" checked> Everyone</label>
+            <label><input type="radio" name="view" value="warm"> Warm</label>
+            <label><input type="radio" name="view" value="step-free"> Step-free</label>
+            <label><input type="radio" name="view" value="apart"> Feuds</label>
+            <label data-view-moved hidden><input type="radio" name="view" value="moved"> Moved</label>
+          </fieldset>
+        </div>
+        <figure class="plan plan--app" data-app-plan>
+          <p class="plan__edge">Heaters</p>
+          <div class="plan__tables plan__tables--app" data-tables role="group" aria-label="42 tables"></div>
+          <p class="plan__edge">Entrance, the draughty side</p>
+          <figcaption class="plan__legend">
+              <span class="key key--warm">Warm</span>
+              <span class="key key--std">Standard</span>
+              <span class="key key--draught">Draught</span>
+              <span class="key key--acc">Step-free</span>
+            </figcaption>
+          <p class="flight__key app__key">Chairs: <span class="sk sk--elder">Grandparent or needs warmth</span><span class="sk sk--wheel">Wheelchair</span><span class="sk sk--feud">In a feud</span><span class="sk sk--guest">Guest</span><span class="sk sk--moved">Moved in this draft</span></p>
+        </figure>
+
+        <div class="finder">
+          <label class="field" for="find"><span>Find a guest</span></label>
+          <input id="find" type="search" autocomplete="off" placeholder="A name, for example Harish" data-find disabled>
+          <ul class="finder__results" data-find-results></ul>
+        </div>
+
+        <section class="detail" aria-live="polite" data-detail>
+          <p class="muted">Seat the guests, then pick a table to see who sits there and why.</p>
+        </section>
+
+        <details class="missed" data-missed hidden>
+          <summary data-missed-head>Who missed a warm seat</summary>
+          <ul data-missed-list></ul>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--tight section--band" aria-labelledby="holds-head">
+    <div class="container">
+      <div class="section-head"><h2 id="holds-head">What the demo wedding holds</h2><p class="lead">Made-up guests, real rules. The full app, with sign-in and saved plans, is at <span class="fill" data-fill="demo-url">link to be added</span>.</p></div>
+      <table class="table">
+        <thead><tr><th scope="col">Part</th><th scope="col">Count</th><th scope="col">Detail</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Guests</th><td class="num">412</td><td>400 confirmed, 8 pending, 4 declined</td></tr>
+          <tr><th scope="row">Tables</th><td class="num">42</td><td>8 warm, 26 standard, 8 by the entrance; 10 step-free</td></tr>
+          <tr><th scope="row">Families</th><td class="num">144</td><td>Seated together unless they cannot be</td></tr>
+          <tr><th scope="row">Feuds</th><td class="num">5</td><td>Pairs who must not share or neighbour a table</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="checked-head">
+    <div class="container">
+      <div class="section-head"><h2 id="checked-head">Checked twice, approved once</h2><p class="lead">No plan reaches the family with a broken rule.</p></div>
+      <ul class="rows">
+        <li><h3>The solver</h3><p>Plain TypeScript, no AI. The same guests give the same plan every time.</p></li>
+        <li><h3>A second checker</h3><p>Written apart from the solver, it re-checks every plan against every rule.</p></li>
+        <li><h3>The server</h3><p>Checks the plan again before it is approved, and refuses one that went stale.</p></li>
+        <li><h3>The family</h3><p>Nothing is final until someone approves it. Every approved plan is kept.</p></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="section section--tight" aria-label="Next page">
+    <div class="container">
+      <div class="next"><p>Read why the plan looks like this.</p><a class="btn btn--line" href="seating.html">See how it seats</a></div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="container">
+    <div class="footer__grid">
+      <div>
+        <a class="wordmark" href="index.html" aria-label="Mehfil, home">Mehfil</a>
+        <p class="footer__colophon">A winter seating solver for Indian weddings, built by Krupa Himte for AWS Winter Hacks 2026. The demo wedding and its guests are made up.</p>
+      </div>
+      <ul class="footer__links">
+        <li><a href="index.html">Home</a></li>
+        <li><a href="seating.html">How it seats</a></li>
+        <li><a href="late.html">Late RSVPs</a></li>
+        <li><a href="demo.html">Try Mehfil</a></li>
+      </ul>
+    </div>
+    <p class="footer__credits" data-credits>Photographs: <a href="https://commons.wikimedia.org/wiki/File:Cumulus_clouds_as_seen_from_an_airplane.JPG">sky by Jakec</a> (CC BY-SA 3.0, Wikimedia Commons), <a href="https://commons.wikimedia.org/wiki/File:%D0%9C%D0%B0%D0%BD%D0%B0%D1%81%D1%82%D0%B8%D1%80_%D0%9C%D0%BE%D1%88%D1%82%D0%B0%D0%BD%D0%B8%D1%86%D0%B0-%D0%BA%D0%B0%D0%BF%D0%B5%D0%BB%D0%B0_%D0%B7%D0%B0_%D0%BF%D0%B0%D1%99%D0%B5%D1%9A%D0%B5_%D1%81%D0%B2%D0%B5%D1%9B%D0%B0_(Mo%C5%A1tanica_Monastery,_chapel_for_lighting_candles).jpg">candles by Petar Milošević</a> (CC BY-SA 4.0, Wikimedia Commons).</p>
+  </div>
+</footer>
+
+<script src="vendor/lenis.min.js"></script>
+<script src="site.js"></script>
+<script src="vendor/mehfil-solver.js"></script>
+<script src="seats.js"></script>
+<script src="app.js"></script>
+
+</body>
+</html>

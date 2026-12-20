@@ -1031,3 +1031,17 @@ Small choices made inside the decisions:
   - The bundle guard can't yet assert the validator IS in the bundle (nothing imports it until drag lands); it will once drag uses validate().
 Open for Phase D: any signed-in user can create unlimited weddings (each one is 44 small items). Add a per-user cap or rate limit with the cost guardrails.
 Links: backend/src/handlers/state.ts, backend/src/handlers/createWedding.ts, backend/src/devServer.ts, app/
+
+## DECISION #51 — Dragging a chair moves the guest's whole household (clarifies spec §10 "drag a guest")
+Timestamp: 2026-12-19T23:06:00+05:30
+Block: 4 (Phase C)
+Status: APPROVED
+Question: On the hall map, what moves when a guest's chair is dropped on another table? H4 keeps households together, so moving one member of a 2+ household alone always breaks H4 and snaps back.
+  A) The whole household moves; the browser validator checks the result; a hard break shows the rule ID, name and reason in red and snaps back — pros: hand edits are actually possible; the uncle demo shows a clean H3; cost: same
+  B) Only the dragged guest moves (spec literal) — cons: every drag of a family member snaps back with H4; only single guests can be moved by hand
+Recommendation: A
+Chosen: A
+Rationale (Krupa): chose the recommendation.
+Tradeoff accepted: a family can't split a household by hand on the map (they'd have to change the guest's household in the form). Spec §10's "drag a guest" now means "drag a guest, and their household comes along".
+Reversibility: Reversible
+Links: app/src/components/Hall.tsx, app/src/pages/SeatingPage.tsx

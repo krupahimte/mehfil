@@ -1,6 +1,6 @@
 // The app's only network code: POST JSON to the seating API. Relative paths locally (Vite proxies /seating to the
 // devServer, #46); in Phase D, VITE_API_BASE points at API Gateway and a Cognito token is added here.
-import type { Assignment, Guest, Move, SoftBreakdown, VenueTable } from './seating';
+import type { Assignment, Guest, Move, SoftBreakdown, SolveResult, ValidationResult, VenueTable } from './seating';
 
 const BASE = (import.meta.env.VITE_API_BASE as string | undefined) ?? '';
 
@@ -76,7 +76,31 @@ export interface WeddingState {
   versions: VersionSummary[];
 }
 
+export interface SolveResponse {
+  planVersion: string;
+  status: PlanStatus;
+  basedOnVersion: string | null;
+  validation: ValidationResult;
+  result: SolveResult;
+}
+
+export interface RsvpLateResponse extends SolveResponse {
+  guestChanges: { upsert: Guest[] };
+}
+
+export interface ApproveResponse {
+  approved: true;
+  planVersion: string;
+  basedOnVersion: string;
+  guestChangesApplied: number;
+  validation: ValidationResult;
+}
+
 export const api = {
   state: (weddingId: string) => post<WeddingState>('/seating/state', { weddingId }),
+  solve: (weddingId: string) => post<SolveResponse>('/seating/solve', { weddingId }),
+  approve: (weddingId: string, planVersion: string, assignment: Assignment) =>
+    post<ApproveResponse>('/seating/validate', { weddingId, planVersion, assignment, approve: true }),
+  rsvpLate: (weddingId: string, upsert: Guest[]) => post<RsvpLateResponse>('/seating/rsvp-late', { weddingId, upsert }),
   createWedding: (name?: string) => post<{ weddingId: string; weddingName: string; planVersion: string }>('/seating/wedding', { name }),
 };

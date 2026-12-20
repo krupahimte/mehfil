@@ -1,0 +1,648 @@
+{
+  "version": 1,
+  "targets": [
+    "landing/index.html",
+    "landing/seating.html",
+    "landing/late.html",
+    "landing/demo.html",
+    "landing/site.js"
+  ],
+  "items": [
+    {
+      "kind": "file",
+      "value": "landing/index.html",
+      "file": "landing/index.html",
+      "line": 1
+    },
+    {
+      "kind": "link",
+      "value": "https://fonts.googleapis.com",
+      "line": 8,
+      "file": "landing/index.html"
+    },
+    {
+      "kind": "link",
+      "value": "https://fonts.gstatic.com",
+      "line": 9,
+      "file": "landing/index.html"
+    },
+    {
+      "kind": "link",
+      "value": "https://fonts.googleapis.com/css2?family=Young+Serif&family=Instrument+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap",
+      "line": 10,
+      "file": "landing/index.html"
+    },
+    {
+      "kind": "link",
+      "value": "vendor/lenis.css",
+      "line": 11,
+      "file": "landing/index.html"
+    },
+    {
+      "kind": "link",
+      "value": "site.css",
+      "line": 12,
+      "file": "landing/index.html"
+    },
+    {
+      "kind": "link",
+      "value": "images/oriental-hanging-lanterns-souk-haddadine-marrakech-medina-mo-1920.jpg",
+      "line": 13,
+      "file": "landing/index.html"
+    },
+    {
+      "kind": "link",
+      "value": "index.html",
+      "line": 19,
+      "file": "landing/index.html"
+    },
+    {
+      "kind": "link",
+      "value": "seating.html",
+      "line": 21,
+      "file": "landing/index.html"
+    },
+    {
+      "kind": "link",
+      "value": "late.html",
+      "line": 22,
+      "file": "landing/index.html"
+    },
+    {
+      "kind": "link",
+      "value": "index.html",
+      "line": 27,
+      "file": "landing/index.html"
+    },
+    {
+      "kind": "link",
+      "value": "seating.html",
+      "line": 28,
+      "file": "landing/index.html"
+    },
+    {
+      "kind": "link",
+      "value": "late.html",
+      "line": 29,
+      "file": "landing/index.html"
+    },
+    {
+      "kind": "link",
+      "value": "demo.html",
+      "line": 30,
+      "file": "landing/index.html"
+    },
+    {
+      "kind": "link",
+      "value": "demo.html",
+      "line": 33,
+      "file": "landing/index.html"
+    },
+    {
+      "kind": "link",
+      "value": "demo.html",
+      "line": 44,
+      "file": "landing/index.html"
+    },
+    {
+      "kind": "link",
+      "value": "seating.html",
+      "line": 45,
+      "file": "landing/index.html"
+    },
+    {
+      "kind": "link",
+      "value": "seating.html",
+      "line": 98,
+      "file": "landing/index.html"
+    },
+    {
+      "kind": "link",
+      "value": "late.html",
+      "line": 99,
+      "file": "landing/index.html"
+    },
+    {
+      "kind": "link",
+      "value": "demo.html",
+      "line": 100,
+      "file": "landing/index.html"
+    },
+    {
+      "kind": "link",
+      "value": "index.html",
+      "line": 110,
+      "file": "landing/index.html"
+    },
+    {
+      "kind": "link",
+      "value": "index.html",
+      "line": 114,
+      "file": "landing/index.html"
+    },
+    {
+      "kind": "link",
+      "value": "seating.html",
+      "line": 115,
+      "file": "landing/index.html"
+    },
+    {
+      "kind": "link",
+      "value": "late.html",
+      "line": 116,
+      "file": "landing/index.html"
+    },
+    {
+      "kind": "link",
+      "value": "demo.html",
+      "line": 117,
+      "file": "landing/index.html"
+    },
+    {
+      "kind": "link",
+      "value": "https://commons.wikimedia.org/wiki/File:Oriental_hanging_lanterns._Souk_Haddadine,_Marrakech_Medina,_Morocco.jpg",
+      "line": 120,
+      "file": "landing/index.html"
+    },
+    {
+      "kind": "id",
+      "value": "top",
+      "line": 37,
+      "file": "landing/index.html"
+    },
+    {
+      "kind": "id",
+      "value": "hero-head",
+      "line": 41,
+      "file": "landing/index.html"
+    },
+    {
+      "kind": "id",
+      "value": "plan-cap",
+      "line": 66,
+      "file": "landing/index.html"
+    },
+    {
+      "kind": "id",
+      "value": "brief-head",
+      "line": 85,
+      "file": "landing/index.html"
+    },
+    {
+      "kind": "id",
+      "value": "doors-head",
+      "line": 94,
+      "file": "landing/index.html"
+    },
+    {
+      "kind": "file",
+      "value": "landing/seating.html",
+      "file": "landing/seating.html",
+      "line": 1
+    },
+    {
+      "kind": "link",
+      "value": "https://fonts.googleapis.com",
+      "line": 8,
+      "file": "landing/seating.html"
+    },
+    {
+      "kind": "link",
+      "value": "https://fonts.gstatic.com",
+      "line": 9,
+      "file": "landing/seating.html"
+    },
+    {
+      "kind": "link",
+      "value": "https://fonts.googleapis.com/css2?family=Young+Serif&family=Instrument+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap",
+      "line": 10,
+      "file": "landing/seating.html"
+    },
+    {
+      "kind": "link",
+      "value": "vendor/lenis.css",
+      "line": 11,
+      "file": "landing/seating.html"
+    },
+    {
+      "kind": "link",
+      "value": "site.css",
+      "line": 12,
+      "file": "landing/seating.html"
+    },
+    {
+      "kind": "link",
+      "value": "index.html",
+      "line": 18,
+      "file": "landing/seating.html"
+    },
+    {
+      "kind": "link",
+      "value": "seating.html",
+      "line": 20,
+      "file": "landing/seating.html"
+    },
+    {
+      "kind": "link",
+      "value": "late.html",
+      "line": 21,
+      "file": "landing/seating.html"
+    },
+    {
+      "kind": "link",
+      "value": "index.html",
+      "line": 26,
+      "file": "landing/seating.html"
+    },
+    {
+      "kind": "link",
+      "value": "seating.html",
+      "line": 27,
+      "file": "landing/seating.html"
+    },
+    {
+      "kind": "link",
+      "value": "late.html",
+      "line": 28,
+      "file": "landing/seating.html"
+    },
+    {
+      "kind": "link",
+      "value": "demo.html",
+      "line": 29,
+      "file": "landing/seating.html"
+    },
+    {
+      "kind": "link",
+      "value": "demo.html",
+      "line": 32,
+      "file": "landing/seating.html"
+    },
+    {
+      "kind": "link",
+      "value": "late.html",
+      "line": 94,
+      "file": "landing/seating.html"
+    },
+    {
+      "kind": "link",
+      "value": "index.html",
+      "line": 103,
+      "file": "landing/seating.html"
+    },
+    {
+      "kind": "link",
+      "value": "index.html",
+      "line": 107,
+      "file": "landing/seating.html"
+    },
+    {
+      "kind": "link",
+      "value": "seating.html",
+      "line": 108,
+      "file": "landing/seating.html"
+    },
+    {
+      "kind": "link",
+      "value": "late.html",
+      "line": 109,
+      "file": "landing/seating.html"
+    },
+    {
+      "kind": "link",
+      "value": "demo.html",
+      "line": 110,
+      "file": "landing/seating.html"
+    },
+    {
+      "kind": "link",
+      "value": "https://commons.wikimedia.org/wiki/File:Oriental_hanging_lanterns._Souk_Haddadine,_Marrakech_Medina,_Morocco.jpg",
+      "line": 113,
+      "file": "landing/seating.html"
+    },
+    {
+      "kind": "id",
+      "value": "top",
+      "line": 36,
+      "file": "landing/seating.html"
+    },
+    {
+      "kind": "id",
+      "value": "seat-head",
+      "line": 39,
+      "file": "landing/seating.html"
+    },
+    {
+      "kind": "id",
+      "value": "plan2-cap",
+      "line": 55,
+      "file": "landing/seating.html"
+    },
+    {
+      "kind": "id",
+      "value": "squeeze-head",
+      "line": 81,
+      "file": "landing/seating.html"
+    },
+    {
+      "kind": "file",
+      "value": "landing/late.html",
+      "file": "landing/late.html",
+      "line": 1
+    },
+    {
+      "kind": "link",
+      "value": "https://fonts.googleapis.com",
+      "line": 8,
+      "file": "landing/late.html"
+    },
+    {
+      "kind": "link",
+      "value": "https://fonts.gstatic.com",
+      "line": 9,
+      "file": "landing/late.html"
+    },
+    {
+      "kind": "link",
+      "value": "https://fonts.googleapis.com/css2?family=Young+Serif&family=Instrument+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap",
+      "line": 10,
+      "file": "landing/late.html"
+    },
+    {
+      "kind": "link",
+      "value": "vendor/lenis.css",
+      "line": 11,
+      "file": "landing/late.html"
+    },
+    {
+      "kind": "link",
+      "value": "site.css",
+      "line": 12,
+      "file": "landing/late.html"
+    },
+    {
+      "kind": "link",
+      "value": "index.html",
+      "line": 18,
+      "file": "landing/late.html"
+    },
+    {
+      "kind": "link",
+      "value": "seating.html",
+      "line": 20,
+      "file": "landing/late.html"
+    },
+    {
+      "kind": "link",
+      "value": "late.html",
+      "line": 21,
+      "file": "landing/late.html"
+    },
+    {
+      "kind": "link",
+      "value": "index.html",
+      "line": 26,
+      "file": "landing/late.html"
+    },
+    {
+      "kind": "link",
+      "value": "seating.html",
+      "line": 27,
+      "file": "landing/late.html"
+    },
+    {
+      "kind": "link",
+      "value": "late.html",
+      "line": 28,
+      "file": "landing/late.html"
+    },
+    {
+      "kind": "link",
+      "value": "demo.html",
+      "line": 29,
+      "file": "landing/late.html"
+    },
+    {
+      "kind": "link",
+      "value": "demo.html",
+      "line": 32,
+      "file": "landing/late.html"
+    },
+    {
+      "kind": "link",
+      "value": "demo.html",
+      "line": 74,
+      "file": "landing/late.html"
+    },
+    {
+      "kind": "link",
+      "value": "index.html",
+      "line": 83,
+      "file": "landing/late.html"
+    },
+    {
+      "kind": "link",
+      "value": "index.html",
+      "line": 87,
+      "file": "landing/late.html"
+    },
+    {
+      "kind": "link",
+      "value": "seating.html",
+      "line": 88,
+      "file": "landing/late.html"
+    },
+    {
+      "kind": "link",
+      "value": "late.html",
+      "line": 89,
+      "file": "landing/late.html"
+    },
+    {
+      "kind": "link",
+      "value": "demo.html",
+      "line": 90,
+      "file": "landing/late.html"
+    },
+    {
+      "kind": "link",
+      "value": "https://commons.wikimedia.org/wiki/File:Oriental_hanging_lanterns._Souk_Haddadine,_Marrakech_Medina,_Morocco.jpg",
+      "line": 93,
+      "file": "landing/late.html"
+    },
+    {
+      "kind": "id",
+      "value": "top",
+      "line": 36,
+      "file": "landing/late.html"
+    },
+    {
+      "kind": "id",
+      "value": "late-head",
+      "line": 40,
+      "file": "landing/late.html"
+    },
+    {
+      "kind": "id",
+      "value": "moved-head",
+      "line": 51,
+      "file": "landing/late.html"
+    },
+    {
+      "kind": "id",
+      "value": "changed-head",
+      "line": 62,
+      "file": "landing/late.html"
+    },
+    {
+      "kind": "file",
+      "value": "landing/demo.html",
+      "file": "landing/demo.html",
+      "line": 1
+    },
+    {
+      "kind": "link",
+      "value": "https://fonts.googleapis.com",
+      "line": 8,
+      "file": "landing/demo.html"
+    },
+    {
+      "kind": "link",
+      "value": "https://fonts.gstatic.com",
+      "line": 9,
+      "file": "landing/demo.html"
+    },
+    {
+      "kind": "link",
+      "value": "https://fonts.googleapis.com/css2?family=Young+Serif&family=Instrument+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap",
+      "line": 10,
+      "file": "landing/demo.html"
+    },
+    {
+      "kind": "link",
+      "value": "vendor/lenis.css",
+      "line": 11,
+      "file": "landing/demo.html"
+    },
+    {
+      "kind": "link",
+      "value": "site.css",
+      "line": 12,
+      "file": "landing/demo.html"
+    },
+    {
+      "kind": "link",
+      "value": "index.html",
+      "line": 18,
+      "file": "landing/demo.html"
+    },
+    {
+      "kind": "link",
+      "value": "seating.html",
+      "line": 20,
+      "file": "landing/demo.html"
+    },
+    {
+      "kind": "link",
+      "value": "late.html",
+      "line": 21,
+      "file": "landing/demo.html"
+    },
+    {
+      "kind": "link",
+      "value": "index.html",
+      "line": 26,
+      "file": "landing/demo.html"
+    },
+    {
+      "kind": "link",
+      "value": "seating.html",
+      "line": 27,
+      "file": "landing/demo.html"
+    },
+    {
+      "kind": "link",
+      "value": "late.html",
+      "line": 28,
+      "file": "landing/demo.html"
+    },
+    {
+      "kind": "link",
+      "value": "demo.html",
+      "line": 29,
+      "file": "landing/demo.html"
+    },
+    {
+      "kind": "link",
+      "value": "demo.html",
+      "line": 32,
+      "file": "landing/demo.html"
+    },
+    {
+      "kind": "link",
+      "value": "index.html",
+      "line": 82,
+      "file": "landing/demo.html"
+    },
+    {
+      "kind": "link",
+      "value": "index.html",
+      "line": 86,
+      "file": "landing/demo.html"
+    },
+    {
+      "kind": "link",
+      "value": "seating.html",
+      "line": 87,
+      "file": "landing/demo.html"
+    },
+    {
+      "kind": "link",
+      "value": "late.html",
+      "line": 88,
+      "file": "landing/demo.html"
+    },
+    {
+      "kind": "link",
+      "value": "demo.html",
+      "line": 89,
+      "file": "landing/demo.html"
+    },
+    {
+      "kind": "link",
+      "value": "https://commons.wikimedia.org/wiki/File:Oriental_hanging_lanterns._Souk_Haddadine,_Marrakech_Medina,_Morocco.jpg",
+      "line": 92,
+      "file": "landing/demo.html"
+    },
+    {
+      "kind": "id",
+      "value": "top",
+      "line": 36,
+      "file": "landing/demo.html"
+    },
+    {
+      "kind": "id",
+      "value": "demo-head",
+      "line": 40,
+      "file": "landing/demo.html"
+    },
+    {
+      "kind": "id",
+      "value": "holds-head",
+      "line": 52,
+      "file": "landing/demo.html"
+    },
+    {
+      "kind": "id",
+      "value": "checked-head",
+      "line": 67,
+      "file": "landing/demo.html"
+    },
+    {
+      "kind": "file",
+      "value": "landing/site.js",
+      "file": "landing/site.js",
+      "line": 1
+    }
+  ]
+}

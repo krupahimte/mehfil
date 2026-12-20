@@ -1,18 +1,30 @@
-// The venue map (#49, §10 of the spec): 42 round tables at their (x, y) grid positions, heaters along the top wall,
-// the draughty entrance along the bottom, chairs coloured by who sits there. Read-only for now; drag comes next.
+// The venue map (#49, spec §10): 42 round tables at their (x, y) grid positions, heaters along the top wall, the
+// draughty entrance along the bottom, chairs coloured by who sits there.
+// Drag (#49, #51): a chair is a pointer drag handle for its guest's whole household; every table is a drop target.
+// Chairs are not keyboard stops (420 of them); keyboard users drag the household rows in the table panel instead.
+import { useDraggable, useDroppable } from '@dnd-kit/core';
 import type { Assignment, Guest, VenueTable } from '../lib/seating';
-import { chairs, seatKind, seatsByTable, units } from '../lib/seats';
+import { chairs, seatKind, seatsByTable, units, type Chair } from '../lib/seats';
 import { cn } from '../lib/cn';
 
-interface Props {
+export interface HallProps {
   tables: readonly VenueTable[];
   guests: readonly Guest[];
   assignment: Assignment | undefined;
+  selectedTable: string | null;
+  onSelectTable: (tableId: string) => void;
+  /** Guests to mark as moved (late-RSVP diff, hand edits). */
+  moved: ReadonlySet<string>;
+  /** Table that just refused a drop (red ring). */
+  refused: string | null;
+  /** Dim every table this returns false for (view filters). */
+  show?: (t: VenueTable, people: Guest[]) => boolean;
+  draggable: boolean;
 }
 
-const ZONE_LABEL = { WARM: 'warm, by the heaters', STANDARD: 'standard', DRAUGHT: 'by the entrance' } as const;
+export const ZONE_LABEL = { WARM: 'warm, by the heaters', STANDARD: 'standard', DRAUGHT: 'by the entrance' } as const;
 
-export function Hall({ tables, guests, assignment }: Props) {
+export function Hall({ tables, guests, assignment, selectedTable, onSelectTable, moved, refused, show, draggable }: HallProps) {
   const seated = seatsByTable(assignment, guests, tables);
   const cols = Math.max(...tables.map((t) => t.x)) + 1;
   const rows = Math.max(...tables.map((t) => t.y)) + 1;
@@ -29,32 +41,19 @@ export function Hall({ tables, guests, assignment }: Props) {
       <ol className="grid list-none gap-x-1 gap-y-2 p-0 sm:gap-x-3" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${rows}, auto)` }}>
         {tables.map((t) => {
           const people = seated.get(t.tableId) ?? [];
-          const used = people.reduce((n, g) => n + units(g), 0);
           return (
-            <li
+            <TableCell
               key={t.tableId}
-              style={{ gridColumn: t.x + 1, gridRow: t.y + 1 }}
-              className="relative grid aspect-square place-items-center [container-type:inline-size]"
-              aria-label={`${t.label}, ${ZONE_LABEL[t.zone]}${t.accessible ? ', step-free' : ''}: ${assignment ? `${people.length} guests, ${used} of ${t.seatUnits} seats` : 'empty'}`}
-            >
-              <div className="pointer-events-none absolute inset-0" aria-hidden>
-                {chairs(people, t.seatUnits).map((c, i) => (
-                  <span key={i} className={cn('seat', c.wide && 'seat--wide', c.guest && `seat--${seatKind(c.guest)}`)} style={{ ['--a' as string]: `${c.angle}deg` }} />
-                ))}
-              </div>
-              <span
-                className={cn(
-                  'relative grid aspect-square w-[62%] place-items-center rounded-full text-[clamp(0.65rem,2.2cqi+0.4rem,0.95rem)] font-semibold text-ink-2',
-                  'bg-[radial-gradient(circle_at_40%_35%,var(--color-paper-3),var(--color-cloth))] shadow-[inset_0_0_0_2px_var(--color-cloth-rim)]',
-                  t.zone === 'WARM' && 'bg-[radial-gradient(circle_at_40%_35%,var(--color-cloth-warm),var(--color-cloth))]',
-                  t.zone === 'DRAUGHT' && 'bg-none bg-cloth-draught',
-                  t.accessible && 'shadow-[inset_0_0_0_2px_var(--color-cloth-rim),0_0_0_3px_var(--color-seat-wheel)]',
-                )}
-                aria-hidden
-              >
-                {Number(t.tableId.slice(1))}
-              </span>
-            </li>
+              table={t}
+              people={people}
+              planned={Boolean(assignment)}
+              selected={selectedTable === t.tableId}
+              refused={refused === t.tableId}
+              dim={show ? !show(t, people) : false}
+              moved={moved}
+              draggable={draggable}
+              onSelect={() => onSelectTable(t.tableId)}
+            />
           );
         })}
       </ol>
@@ -66,18 +65,93 @@ export function Hall({ tables, guests, assignment }: Props) {
   );
 }
 
+interface CellProps {
+  table: VenueTable;
+  people: Guest[];
+  planned: boolean;
+  selected: boolean;
+  refused: boolean;
+  dim: boolean;
+  moved: ReadonlySet<string>;
+  draggable: boolean;
+  onSelect: () => void;
+}
+
+function TableCell({ table: t, people, planned, selected, refused, dim, moved, draggable, onSelect }: CellProps) {
+  const { setNodeRef, isOver } = useDroppable({ id: `table:${t.tableId}`, data: { tableId: t.tableId } });
+  const used = people.reduce((n, g) => n + units(g), 0);
+  const label = `${t.label}, ${ZONE_LABEL[t.zone]}${t.accessible ? ', step-free' : ''}: ${planned ? `${people.length} guests, ${used} of ${t.seatUnits} seats` : 'empty'}`;
+
+  return (
+    <li
+      ref={setNodeRef}
+      style={{ gridColumn: t.x + 1, gridRow: t.y + 1 }}
+      className={cn('relative grid aspect-square place-items-center transition-opacity duration-500 [container-type:inline-size]', dim && 'opacity-25')}
+    >
+      <div className="absolute inset-0">
+        {chairs(people, t.seatUnits).map((c, i) => (
+          <ChairEl key={c.guest?.guestId ?? `e${i}`} chair={c} tableId={t.tableId} moved={c.guest ? moved.has(c.guest.guestId) : false} draggable={draggable} />
+        ))}
+      </div>
+      <button
+        type="button"
+        onClick={onSelect}
+        aria-label={label}
+        aria-pressed={selected}
+        className={cn(
+          'relative grid aspect-square w-[62%] cursor-pointer place-items-center rounded-full border-0 p-0 text-[clamp(0.65rem,2.2cqi+0.4rem,0.95rem)] font-semibold text-ink-2',
+          'bg-[radial-gradient(circle_at_40%_35%,var(--color-paper-3),var(--color-cloth))] shadow-[inset_0_0_0_2px_var(--color-cloth-rim)] transition-shadow duration-200 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus',
+          t.zone === 'WARM' && 'bg-[radial-gradient(circle_at_40%_35%,var(--color-cloth-warm),var(--color-cloth))]',
+          t.zone === 'DRAUGHT' && 'bg-none bg-cloth-draught',
+          t.accessible && 'shadow-[inset_0_0_0_2px_var(--color-cloth-rim),0_0_0_3px_var(--color-seat-wheel)]',
+          (selected || isOver) && 'shadow-[inset_0_0_0_2px_var(--color-cloth-rim),0_0_0_4px_var(--color-gold-line)]',
+          refused && 'shadow-[inset_0_0_0_2px_var(--color-cloth-rim),0_0_0_5px_var(--color-error)]',
+        )}
+      >
+        {Number(t.tableId.slice(1))}
+      </button>
+    </li>
+  );
+}
+
+function ChairEl({ chair: c, tableId, moved, draggable }: { chair: Chair; tableId: string; moved: boolean; draggable: boolean }) {
+  const g = c.guest;
+  const { setNodeRef, listeners, isDragging } = useDraggable({
+    id: `chair:${g?.guestId ?? `${tableId}-empty`}`,
+    data: g ? { householdId: g.householdId, guestId: g.guestId, from: tableId } : undefined,
+    disabled: !g || !draggable,
+  });
+  return (
+    <span
+      ref={setNodeRef}
+      {...(g && draggable ? listeners : {})}
+      aria-hidden
+      title={g ? `${g.name}: drag to move their household` : undefined}
+      className={cn(
+        'seat',
+        c.wide && 'seat--wide',
+        g && `seat--${moved ? 'moved' : seatKind(g)}`,
+        g && draggable ? 'pointer-events-auto cursor-grab touch-none hover:shadow-[0_0_0_2px_var(--color-focus)]' : 'pointer-events-none',
+        isDragging && 'opacity-40',
+      )}
+      style={{ ['--a' as string]: `${c.angle}deg` }}
+    />
+  );
+}
+
 export function HallLegend() {
-  const chairsKey = [
+  const key = [
     ['elder', 'Grandparent or needs warmth'],
     ['wheel', 'Wheelchair'],
     ['feud', 'In a feud'],
     ['guest', 'Guest'],
+    ['moved', 'Moved in this draft'],
   ] as const;
   return (
     <dl className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted">
-      {chairsKey.map(([k, label]) => (
+      {key.map(([k, label]) => (
         <div key={k} className="flex items-center gap-2">
-          <dt className={cn('seat !static !translate-none !transform-none h-2.5 w-3.5', `seat--${k}`)} />
+          <dt className={cn('h-2.5 w-3.5 rounded-[3px]', `seat--${k}`)} style={{ background: 'var(--c)' }} />
           <dd className="m-0">{label}</dd>
         </div>
       ))}
