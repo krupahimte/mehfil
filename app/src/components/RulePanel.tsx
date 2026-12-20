@@ -1,4 +1,4 @@
-// Rule checklist (H1–H7 with what each covered) and the warm-seat trade-off panel (spec §10).
+// Rule checklist (H1–H7 as full sentences with real names, DECISION #55) and the warm-seat trade-off panel (spec §10).
 // Pass/fail comes from the validator's run on the plan on screen; reasons for overflow come from the last solve,
 // when it is the plan on screen (they are not stored, BUILD NOTE Phase B).
 import { SOFT_RULE_NAMES, type GuestRef, type SoftRuleId, type ValidationResult } from '../lib/seating';
@@ -29,12 +29,17 @@ export function RulePanel({ rules, validation, warm, reasons, summary }: Props) 
               {r.ok ? '✓' : '✕'}
             </span>
             <span>
-              <span className="text-ink">
-                <span className="text-muted">{r.id}</span> {r.name}
-              </span>
-              <span className="sr-only">{r.ok ? ': met.' : ': broken.'}</span>
-              <span className="block text-sm text-ink-2">
-                {r.ok ? r.detail : validation.hardViolations.filter((v) => v.rule === r.id).map((v) => v.message).join(' ')}
+              <span className="sr-only">{r.ok ? 'Met: ' : 'Broken: '}</span>
+              <span className={r.ok ? 'text-ink' : 'text-error'}>{r.sentence}</span>
+              {r.items.length > 0 && (
+                <ul className="mt-1 grid list-none gap-0.5 p-0 text-sm text-ink-2 [text-wrap:pretty]">
+                  {r.items.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
+              )}
+              <span className="mt-0.5 block text-xs text-muted" title={r.name}>
+                {r.tag} · {r.id}
               </span>
             </span>
           </li>
