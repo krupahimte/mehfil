@@ -20,11 +20,13 @@ export interface HallProps {
   /** Dim every table this returns false for (view filters). */
   show?: (t: VenueTable, people: Guest[]) => boolean;
   draggable: boolean;
+  /** Give moved chairs a view-transition name so they glide between tables on the before/after switch (#60). */
+  glide?: boolean;
 }
 
 export const ZONE_LABEL = { WARM: 'warm, by the heaters', STANDARD: 'standard', DRAUGHT: 'by the entrance' } as const;
 
-export function Hall({ tables, guests, assignment, selectedTable, onSelectTable, moved, refused, show, draggable }: HallProps) {
+export function Hall({ tables, guests, assignment, selectedTable, onSelectTable, moved, refused, show, draggable, glide = false }: HallProps) {
   const seated = seatsByTable(assignment, guests, tables);
   const cols = Math.max(...tables.map((t) => t.x)) + 1;
   const rows = Math.max(...tables.map((t) => t.y)) + 1;
@@ -52,6 +54,7 @@ export function Hall({ tables, guests, assignment, selectedTable, onSelectTable,
               dim={show ? !show(t, people) : false}
               moved={moved}
               draggable={draggable}
+              glide={glide}
               onSelect={() => onSelectTable(t.tableId)}
             />
           );
@@ -74,10 +77,11 @@ interface CellProps {
   dim: boolean;
   moved: ReadonlySet<string>;
   draggable: boolean;
+  glide: boolean;
   onSelect: () => void;
 }
 
-function TableCell({ table: t, people, planned, selected, refused, dim, moved, draggable, onSelect }: CellProps) {
+function TableCell({ table: t, people, planned, selected, refused, dim, moved, draggable, glide, onSelect }: CellProps) {
   const { setNodeRef, isOver } = useDroppable({ id: `table:${t.tableId}`, data: { tableId: t.tableId } });
   const used = people.reduce((n, g) => n + units(g), 0);
   const label = `${t.label}, ${ZONE_LABEL[t.zone]}${t.accessible ? ', step-free' : ''}: ${planned ? `${people.length} guests, ${used} of ${t.seatUnits} seats` : 'empty'}`;
@@ -90,7 +94,7 @@ function TableCell({ table: t, people, planned, selected, refused, dim, moved, d
     >
       <div className="absolute inset-0">
         {chairs(people, t.seatUnits).map((c, i) => (
-          <ChairEl key={c.guest?.guestId ?? `e${i}`} chair={c} tableId={t.tableId} moved={c.guest ? moved.has(c.guest.guestId) : false} draggable={draggable} />
+          <ChairEl key={c.guest?.guestId ?? `e${i}`} chair={c} tableId={t.tableId} moved={c.guest ? moved.has(c.guest.guestId) : false} draggable={draggable} glide={glide} />
         ))}
       </div>
       <button
@@ -114,7 +118,7 @@ function TableCell({ table: t, people, planned, selected, refused, dim, moved, d
   );
 }
 
-function ChairEl({ chair: c, tableId, moved, draggable }: { chair: Chair; tableId: string; moved: boolean; draggable: boolean }) {
+function ChairEl({ chair: c, tableId, moved, draggable, glide }: { chair: Chair; tableId: string; moved: boolean; draggable: boolean; glide: boolean }) {
   const g = c.guest;
   const { setNodeRef, listeners, isDragging } = useDraggable({
     id: `chair:${g?.guestId ?? `${tableId}-empty`}`,
@@ -134,7 +138,7 @@ function ChairEl({ chair: c, tableId, moved, draggable }: { chair: Chair; tableI
         g && draggable ? 'pointer-events-auto cursor-grab touch-none hover:shadow-[0_0_0_2px_var(--color-focus)]' : 'pointer-events-none',
         isDragging && 'opacity-40',
       )}
-      style={{ ['--a' as string]: `${c.angle}deg` }}
+      style={{ ['--a' as string]: `${c.angle}deg`, ...(glide && moved && g ? { viewTransitionName: `seat-${g.guestId.replace(/[^A-Za-z0-9_-]/g, '_')}` } : {}) }}
     />
   );
 }

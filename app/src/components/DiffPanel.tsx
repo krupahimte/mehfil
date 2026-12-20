@@ -1,27 +1,38 @@
 // A late-RSVP draft's diff (spec §10): who moved, from where to where, and why; vs what a fresh solve would move.
+// The headline (DECISION #60) is counted from the approved plan and the draft; the time only when it is known.
 import type { Plan } from '../lib/api';
+import { diffCounts, diffHeadline } from '../lib/diff';
 import type { Guest, VenueTable } from '../lib/seating';
 
-export function DiffPanel({ draft, guests, tables }: { draft: Plan; guests: readonly Guest[]; tables: readonly VenueTable[] }) {
+interface Props {
+  draft: Plan;
+  /** The approved plan the draft was built on. */
+  approved: Plan;
+  guests: readonly Guest[];
+  tables: readonly VenueTable[];
+  /** Re-solve time, known only right after the late RSVP (#60 3A). */
+  ms: number | null;
+}
+
+export function DiffPanel({ draft, approved, guests, tables, ms }: Props) {
   const name = new Map(guests.map((g) => [g.guestId, g.name]));
   const label = new Map(tables.map((t) => [t.tableId, t.label]));
   const added = draft.guestChanges?.upsert ?? [];
+  const coming = added.filter((g) => g.rsvp !== 'DECLINED');
   const moved = draft.diff ?? [];
-  const m = draft.movement;
+  const [headline, compare] = diffHeadline(diffCounts(approved.assignment, draft.assignment), draft.movement?.movedByFullSolve, ms);
   return (
     <section aria-labelledby="diff-head" className="rounded-[var(--radius-card)] bg-paper-2 p-6 shadow-[var(--shadow-card)]">
       <h2 id="diff-head" className="text-[1.6rem]">
         What changes
       </h2>
-      {added.length > 0 && (
+      <p className="mt-3 font-display text-[1.35rem] leading-snug text-ink [text-wrap:balance]">{headline}</p>
+      {compare && <p className="mt-1 text-ink-2">{compare}</p>}
+      {coming.length > 0 && (
         <p className="mt-2 text-ink-2">
-          {added.filter((g) => g.rsvp !== 'DECLINED').length} {added.length === 1 ? 'guest' : 'guests'} added: {added.map((g) => g.name).join(', ')}.
+          {coming.length} {coming.length === 1 ? 'guest' : 'guests'} added: {coming.map((g) => g.name).join(', ')}.
         </p>
       )}
-      <p className="mt-2 text-ink-2">
-        {moved.length === 0 ? 'Nobody already seated has to move.' : `${moved.length} already-seated ${moved.length === 1 ? 'guest moves' : 'guests move'}.`}
-        {m?.movedByFullSolve != null ? ` Seating everyone from scratch would have moved ${m.movedByFullSolve}.` : ''}
-      </p>
       {moved.length > 0 && (
         <ul className="mt-3 grid max-h-72 list-none gap-2 overflow-auto p-0 pr-2 text-sm">
           {moved.map((mv) => (

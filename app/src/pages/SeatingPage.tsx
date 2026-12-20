@@ -130,6 +130,8 @@ function Ready({ state: server, refresh }: { state: WeddingState; refresh: () =>
   const [view, setView] = useState<View>('all');
   const [formKey, setFormKey] = useState(0);
   const [dragging, setDragging] = useState<{ householdId: string; label: string } | null>(null);
+  // Before/after switch for a late-RSVP draft (DECISION #60): the draft version being shown as "before", if any.
+  const [beforeFor, setBeforeFor] = useState<string | null>(null);
 
   // The wedding as the family sees it: a set-aside draft is hidden.
   const state: WeddingState = useMemo(() => (server.draft && dismissed.includes(draftKey(server.draft)) ? { ...server, draft: null } : server), [server, dismissed]);
@@ -159,6 +161,18 @@ function Ready({ state: server, refresh }: { state: WeddingState; refresh: () =>
   }, [handMoved, state.draft]);
 
   const lastForPlan = last && plan && last.planVersion === plan.planVersion ? last.result : null;
+
+  // A late-RSVP draft on top of a real approved plan can be compared with it, until the family moves anyone by hand.
+  const lateDraft = state.draft?.source === 'RSVP_LATE' && !edited && state.approved && Object.keys(state.approved.assignment).length > 0 ? state.draft : null;
+  const showingBefore = lateDraft !== null && beforeFor === lateDraft.planVersion;
+  const shown = showingBefore ? state.approved!.assignment : working;
+
+  function compareWith(before: boolean) {
+    const apply = () => setBeforeFor(before && lateDraft ? lateDraft.planVersion : null);
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!reduce && typeof document.startViewTransition === 'function') document.startViewTransition(() => flushSync(apply));
+    else apply();
+  }
   const reasons = useMemo(() => (lastForPlan && !edited ? new Map<string, GuestRef>(lastForPlan.contention.overflow.map((g) => [g.guestId, g])) : null), [lastForPlan, edited]);
 
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }), useSensor(KeyboardSensor));
@@ -285,7 +299,7 @@ function Ready({ state: server, refresh }: { state: WeddingState; refresh: () =>
         : 'No plan yet';
   const canApprove = Boolean(edited || state.draft) && hasPlan;
   const selectedTable = selected ? tableById.get(selected) : undefined;
-  const seatedHere = selected && working ? (seatsByTable(working, guests, state.tables).get(selected) ?? []) : [];
+  const seatedHere = selected && shown ? (seatsByTable(shown, showingBefore ? state.guests : guests, state.tables).get(selected) ?? []) : [];
   const show = useMemo(() => showFor(view, moved), [view, moved]);
   const blocked = state.approved ? null : 'Approve a seating plan first: new households are seated around the approved plan.';
 
@@ -374,7 +388,15 @@ function Ready({ state: server, refresh }: { state: WeddingState; refresh: () =>
             </h2>
             <ViewSwitch view={view} onChange={setView} showMoved={moved.size > 0} />
           </div>
-          <Hall tables={state.tables} guests={guests} assignment={hasPlan ? working : undefined} selectedTable={selected} onSelectTable={setSelected} moved={moved} refused={refused} show={show} draggable={hasPlan && busy === null} />
+          {lateDraft && (
+            <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+              <CompareSwitch before={showingBefore} onChange={compareWith} />
+              <p className="m-0 text-sm text-ink-2" aria-live="polite">
+                {showingBefore ? `Plan ${num(state.approved!.planVersion)}, as approved. The late households aren’t seated in it.` : `Draft ${num(lateDraft.planVersion)}: the late households seated, ${lateDraft.diff?.length ?? 0} already-seated ${(lateDraft.diff?.length ?? 0) === 1 ? 'guest' : 'guests'} moved.`}
+              </p>
+            </div>
+          )}
+          <Hall tables={state.tables} guests={showingBefore ? state.guests : guests} assignment={hasPlan ? shown : undefined} selectedTable={selected} onSelectTable={setSelected} moved={moved} refused={refused} show={show} draggable={hasPlan && busy === null && !showingBefore} glide={lateDraft !== null} />
           <div className="mt-4">
             <HallLegend />
           </div>
@@ -386,7 +408,7 @@ function Ready({ state: server, refresh }: { state: WeddingState; refresh: () =>
           ) : (
             <p className="rounded-[var(--radius-card)] bg-paper-2 p-6 text-ink-2 shadow-[var(--shadow-card)]">{hasPlan ? 'Pick a table to see who sits there and why. Drag a chair to move that household.' : 'Seat the guests, then pick a table to see who sits there and why.'}</p>
           )}
-          {state.draft?.source === 'RSVP_LATE' && !edited && <DiffPanel draft={state.draft} guests={guests} tables={state.tables} />}
+          {lateDraft && <DiffPanel draft={lateDraft} approved={state.approved!} guests={guests} tables={state.tables} ms={lastForPlan ? lastForPlan.stats.ms : null} />}
           {hasPlan && working && validation && <RulePanel rules={checklist(state.tables, guests, working, validation.hardViolations)} validation={validation} warm={warmFacts(state.tables, guests, working)} reasons={reasons} summary={lastForPlan && !edited ? (lastForPlan.contention.summary ?? null) : null} tradeoffs={traded ?? { warm: null, split: null }} morphTarget={!showCard} warmOpen={warmOpen} />}
         </aside>
       </div>
@@ -426,6 +448,24 @@ function ViewSwitch({ view, onChange, showMoved }: { view: View; onChange: (v: V
       {opts.map(([v, label]) => (
         <label key={v} className={cn('cursor-pointer rounded-full px-4 py-2 text-sm transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-focus', view === v ? 'bg-ink text-paper' : 'text-ink-2 hover:text-ink')}>
           <input type="radio" name="view" value={v} checked={view === v} onChange={() => onChange(v)} className="sr-only" />
+          {label}
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+
+function CompareSwitch({ before, onChange }: { before: boolean; onChange: (before: boolean) => void }) {
+  const opts: [boolean, string][] = [
+    [true, 'Approved plan'],
+    [false, 'With the late RSVP'],
+  ];
+  return (
+    <fieldset className="m-0 flex rounded-full border-0 bg-paper-2 p-1 shadow-[inset_0_0_0_1px_var(--color-gold-deep)]">
+      <legend className="sr-only">Compare</legend>
+      {opts.map(([b, label]) => (
+        <label key={label} className={cn('cursor-pointer rounded-full px-4 py-2 text-sm transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-focus', before === b ? 'bg-accent text-accent-ink' : 'text-ink-2 hover:text-ink')}>
+          <input type="radio" name="compare" checked={before === b} onChange={() => onChange(b)} className="sr-only" />
           {label}
         </label>
       ))}
